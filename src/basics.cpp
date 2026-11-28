@@ -55,7 +55,7 @@ void onEthEvent(arduino_event_id_t event, arduino_event_info_t info) {
   case ARDUINO_EVENT_ETH_GOT_IP:
     eth.connected = true;
     snprintf(eth.ipAddress, sizeof(eth.ipAddress), "%s", ETH.localIP().toString().c_str());
-    ESP_LOGI(TAG, "ETH Got IP: '%s'\n", eth.ipAddress);
+    ESP_LOGI(TAG, "ETH Got IP: '%s'", eth.ipAddress);
     break;
   case ARDUINO_EVENT_ETH_LOST_IP:
     ESP_LOGI(TAG, "ETH Lost IP");
