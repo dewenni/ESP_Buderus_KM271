@@ -132,12 +132,12 @@ static void testTimers() {
   Change remove; remove.remove = true; remove.on = 2; remove.off = 3;
   assert(!km271WriteTimers(0, timerSession, km271GetTimers(0).revision, 211, remove));
   finishTimerRequest();
-  assert(empty(km271GetTimers(0).raw + 4) && empty(km271GetTimers(0).raw + 6));
-  // Free positions, not a new position order, are reused by add.
+  assert(empty(km271GetTimers(0).raw + 80) && empty(km271GetTimers(0).raw + 82));
+  // Insertion is chronological even when earlier free slots would be available.
   add.days = 2; add.from = 120; add.to = 180;
   assert(!km271WriteTimers(0, timerSession, km271GetTimers(0).revision, 212, add));
   finishTimerRequest();
-  assert(km271GetTimers(0).raw[4] == 0x21 && km271GetTimers(0).raw[6] == 0x20);
+  assert(km271GetTimers(0).raw[12] == 0x21 && km271GetTimers(0).raw[14] == 0x20);
 
   // Sunday 24:00 is a real OFF, distinct from an unused point.
   receiveTimers(0, emptyRaw);
@@ -170,5 +170,46 @@ static void testTimers() {
     assert(km271GetTimers(0).state == KmTimerWriteState::Failed);
     assert(!strcmp(km271WriteTimers(0, timerSession, km271GetTimers(0).revision, 241, edit), "timer_loading"));
   }
-  std::puts("KM271 timers: recorded vectors, raw cache, encoder and ACK/failure checks passed");
+  // Regression 2026-11-30: second Monday interval must precede Tuesday,
+  // not follow the original Sunday pair as physical slots 15/16.
+  for (uint8_t hc = 0; hc < 2; ++hc) {
+    seedTimers();
+    uint8_t original[Bytes], expected[Bytes], unsorted[Bytes];
+    memcpy(original, emptyRaw, Bytes);
+    memcpy(expected, emptyRaw, Bytes);
+    uint8_t offset = 0;
+    for (uint8_t day = 0; day < 7; ++day) {
+      const uint8_t pair[] = {uint8_t((day << 5) | 1), uint8_t(day < 5 ? 36 : 42),
+                              uint8_t(day << 5), uint8_t(day < 4 ? 48 : 132)};
+      memcpy(original + day * 4, pair, 4);
+      memcpy(expected + offset, pair, 4); offset += 4;
+      if (day < 4) {
+        const uint8_t extra[] = {uint8_t((day << 5) | 1), 66, uint8_t(day << 5), 126};
+        memcpy(expected + offset, extra, 4); offset += 4;
+      }
+    }
+    receiveTimers(hc, original);
+    Change added; added.add = true; added.days = 15; added.from = 660; added.to = 1260;
+    assert(!km271WriteTimers(hc, timerSession, km271GetTimers(hc).revision, 250, added));
+    assert(writeQueue.size() == 8); // Only changed blocks, not all fourteen.
+    for (int block = 7; block >= 0; --block) {
+      Km271WriteQueue::Telegram next; assert(writeQueue.front(next));
+      assert(next.data[0] == 0x11 + hc && next.data[1] == (block + 1) * 7);
+      assert(!memcmp(next.data + 2, expected + block * 6, 6));
+      beginWrite(next.data); finishWrite();
+    }
+    assert(!memcmp(km271GetTimers(hc).raw, expected, Bytes));
+    assert(km271GetTimers(hc).state == KmTimerWriteState::Saved && !writeQueue.size());
+    memcpy(unsorted, original, Bytes);
+    for (uint8_t day = 0; day < 4; ++day) {
+      const uint8_t extra[] = {uint8_t((day << 5) | 1), 66, uint8_t(day << 5), 126};
+      memcpy(unsorted + 28 + day * 4, extra, 4);
+    }
+    receiveTimers(hc, unsorted);
+    Change repair; repair.on = 14; repair.off = 15; repair.days = 1; repair.from = 660; repair.to = 1260;
+    assert(!km271WriteTimers(hc, timerSession, km271GetTimers(hc).revision, 251, repair));
+    finishTimerRequest();
+    assert(!memcmp(km271GetTimers(hc).raw, expected, Bytes));
+  }
+  std::puts("KM271 timers: recorded vectors, chronological slots, raw cache and ACK/failure checks passed");
 }
