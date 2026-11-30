@@ -127,11 +127,21 @@ delivery or the rendered WebUI/Home Assistant unit.
 ID04 adds `km271_timers.cpp` to that replay. It tests all 18 recorded positive
 timer vectors from `fixtures/km271_timers.json` with the production UART framer
 and ACK updater, then tests the production timer encoder/cache/admission:
-cross-block ordering, stable positions and neighbours, both circuits, all blocks,
+cross-block ordering, chronological interval slots and unchanged period bytes, both circuits, all blocks,
 special time bytes, MQTT topic/text, multi-day allocation, capacity, midnight,
 stale revisions/sessions, concurrent writes, short packets, partial NAK, timeout,
 late ACK and external mutation. The fixture source is a direct original-KM271
-test from 2026-11-27; replay does not access a device.
+test from 2026-11-27; replay does not access a device. The 2026-11-30 regression
+reconstructs the reported seven original intervals plus four appended 11:00
+intervals. It checks ordered writes for both circuits, changed blocks only,
+compaction after removal and repair of an old unordered plan on explicit save.
+An unchanged save of an existing interval also repairs the complete plan; boot
+and receive never rewrite the controller automatically. ON/OFF pairs stay
+together across the week boundary and Sunday 24:00 keeps its original bytes.
+On hardware, re-save one interval after installing the fix, read the full timer
+configuration again, check the physical slot order and observe an actual
+automatic OFF→ON→OFF cycle with Auto/Custom selected. ACK/cache replay alone
+does not prove that the controller executes those transitions.
 
 Timer browser model and request state (Node.js 18+, no packages):
 
@@ -161,3 +171,10 @@ translated descriptions, close events and no device sends. It does not prove
 browser layout, native touch/focus behavior or controller adoption. See the
 [equipment page guide](../README.md#equipment-pages) for the documented UI.
 Browser rendering and controller adoption require separate practical checks.
+
+Timer logger presentation (`python3 -B -m unittest discover -s tests -p 'test_timer_logging.py'`)
+compiles the actual CONFIG message route and ring-buffer append code. It checks
+all fourteen blocks of both circuits in DE/EN, three maximum-width OFF points,
+empty slots, the complete timestamp within `MAX_LOG_ENTRY`, identical compact
+Telnet output and unchanged MQTT topics/payloads. Other config logs keep their
+existing format. No buffer enlargement, broker or device is involved.

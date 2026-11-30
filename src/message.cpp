@@ -274,22 +274,32 @@ void km271Msg(e_kmMsgTyp typ, const char *desc, const char *value) {
   char tmpMsg[256];
 
   switch (typ) {
-  case KM_TYP_CONFIG: // config values from Logamatic
+  case KM_TYP_CONFIG: { // config values from Logamatic
 
     // desc = subtopic / value = value
     if (config.mqtt.enable) {
       snprintf(newCfgTopic, sizeof(newCfgTopic), "%s/config/%s", config.mqtt.topic, desc);
       mqttPublish(newCfgTopic, value, config.mqtt.config_retain);
     }
-    if (config.log.enable && config.log.filter == LOG_FILTER_VALUES) {
+    if ((config.log.enable || telnetIF.km271Stream) && config.log.filter == LOG_FILTER_VALUES) {
       snprintf(tmpMsg, sizeof(tmpMsg), "Config: %s = %s", desc, value);
-      addLogBuffer(KMLOG, tmpMsg);
-    }
-    if (telnetIF.km271Stream && config.log.filter == LOG_FILTER_VALUES) {
-      snprintf(tmpMsg, sizeof(tmpMsg), "Config: %s = %s", desc, value);
-      telnet.println(tmpMsg);
+      // Keep three timer points inside MAX_LOG_ENTRY, including the timestamp.
+      // Only presentation is compacted; MQTT above keeps its topic and value.
+      if (strlen(desc) == 11 &&
+          (!strncmp(desc, "HK1_Timer", 9) || !strncmp(desc, "HK2_Timer", 9) ||
+           !strncmp(desc, "hc1_timer", 9) || !strncmp(desc, "hc2_timer", 9)) &&
+          desc[9] >= '0' && desc[9] <= '1' && desc[10] >= '0' && desc[10] <= '9' &&
+          (desc[9] != '0' || desc[10] != '0') && (desc[9] != '1' || desc[10] <= '4')) {
+        size_t used = snprintf(tmpMsg, sizeof(tmpMsg), "Config: %.3s_T%.2s=", desc, desc + 9);
+        for (const char *p = value; *p && used + 1 < sizeof(tmpMsg); ++p)
+          if (*p != ' ') tmpMsg[used++] = *p;
+        tmpMsg[used] = '\0';
+      }
+      if (config.log.enable) addLogBuffer(KMLOG, tmpMsg);
+      if (telnetIF.km271Stream) telnet.println(tmpMsg);
     }
     break;
+  }
 
   case KM_TYP_STATUS: // status values from Logamatic
 

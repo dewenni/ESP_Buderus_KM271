@@ -25,15 +25,47 @@ test('all recorded before/after snapshots decode, with positions and 24:00 prese
   assert.deepEqual(plain(c.timerSegments({ start: 10020, end: 10380 }, 0)), [{ from: 0, to: 300 }]);
 });
 
-test('edit preserves neighbours and physical positions, including cross-block and special time bytes', () => {
+test('edit preserves unchanged periods and special time bytes; removal compacts slots', () => {
   const raw = rawHex(fixtures[0].before[0]);
   const result = apply(raw, { op: 'edit', on: 2, off: 3, days: 2, from: 160, to: 1010, next: false });
   assert.equal(result.error, undefined);
   assert.deepEqual(result.raw.slice(4, 8), [0x21, 0x10, 0x20, 0x65]);
   for (let i = 0; i < 84; ++i) if (i < 4 || i > 7) assert.equal(result.raw[i], raw[i]);
   const removed = apply(raw, { op: 'remove', on: 2, off: 3 });
-  assert.deepEqual(removed.raw.slice(4, 8), [0xc2, 0x90, 0xc2, 0x90]);
+  assert.deepEqual(removed.raw.slice(0, 4), raw.slice(0, 4));
+  assert.deepEqual(removed.raw.slice(4, 24), raw.slice(8, 28));
+  assert.deepEqual(removed.raw.slice(24), empty().slice(24));
   assert.equal(apply(raw, { op: 'remove', on: 0, off: 3 }).error, 'timer_stale');
+});
+
+test('Monday 11:00 is inserted before Tuesday, not appended after Sunday; old plans repair on save', () => {
+  const raw = empty();
+  for (let day = 0; day < 7; ++day) raw.splice(day * 4, 4, day << 5 | 1, day < 5 ? 36 : 42, day << 5, day < 4 ? 48 : 132);
+  const change = { op: 'add', days: 15, from: 660, to: 1260, next: false };
+  const result = apply(raw, change);
+  const expected = empty(); let pos = 0;
+  for (let day = 0; day < 7; ++day) {
+    expected.splice(pos, 4, ...raw.slice(day * 4, day * 4 + 4)); pos += 4;
+    if (day < 4) { expected.splice(pos, 4, day << 5 | 1, 66, day << 5, 126); pos += 4; }
+  }
+  assert.deepEqual(result.raw, expected);
+  // The actual faulty layout from the report: seven original pairs, then extras.
+  const old = raw.slice();
+  for (let day = 0; day < 4; ++day) old.splice(28 + day * 4, 4, day << 5 | 1, 66, day << 5, 126);
+  const before = old.slice();
+  assert.deepEqual(apply(old, {op:'edit',on:14,off:15,days:1,from:660,to:1260,next:false}).raw, expected);
+  assert.deepEqual(old, before); // Never silently mutate the received snapshot.
+  const edited = apply(expected, {op:'edit',on:6,off:7,days:2,from:540,to:600,next:false});
+  assert.deepEqual(edited.raw.slice(12,16), [0x21,54,0x20,60]);
+});
+
+test('sorting keeps week-crossing pairs together and preserves Sunday 24:00', () => {
+  let raw = apply(empty(), {op:'add',days:64,from:1380,to:60,next:true}).raw;
+  raw = apply(raw, {op:'add',days:1,from:120,to:180,next:false}).raw;
+  assert.deepEqual(raw.slice(0,8), [1,12,0,18,0xc1,138,0,6]);
+  raw = apply(empty(), {op:'add',days:64,from:1380,to:1440,next:false}).raw;
+  raw = apply(raw, {op:'add',days:1,from:120,to:180,next:false}).raw;
+  assert.deepEqual(raw.slice(4,8), [0xc1,138,0xc0,144]);
 });
 
 test('bounds, conflicts, midnight, full capacity and multi-day allocation', () => {

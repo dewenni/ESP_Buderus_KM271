@@ -3,7 +3,7 @@
 #include <stdint.h>
 #include <string.h>
 
-// Three two-byte points per block; positions never change when editing.
+// Three two-byte points per block; writes store chronological ON/OFF pairs.
 namespace Km271Timers {
 constexpr uint8_t Blocks = 14, Points = 42, Bytes = 84, MaxPeriods = 21;
 constexpr uint16_t Complete = (1U << Blocks) - 1;
@@ -98,6 +98,20 @@ inline const char *apply(const uint8_t raw[Bytes], const Change &change, uint8_t
     setPoint(output, off, end, false);
   }
   if (!decode(output, periods, count)) return "timer_overlap";
+  // The controller's interval slots are ordered by their ON time. Appending
+  // into free slots can put Monday behind Sunday even though the UI looks
+  // correct. Rebuild the validated periods, preserving each point's bytes and
+  // keeping a Sunday-to-Monday interval together across the week boundary.
+  uint8_t unsorted[Bytes];
+  memcpy(unsorted, output, Bytes);
+  for (uint8_t i = 0; i < Points; ++i) {
+    output[i * 2] = 0xc2;
+    output[i * 2 + 1] = 0x90;
+  }
+  for (uint8_t i = 0; i < count; ++i) {
+    memcpy(output + i * 4, unsorted + periods[i].on * 2, 2);
+    memcpy(output + i * 4 + 2, unsorted + periods[i].off * 2, 2);
+  }
   return nullptr;
 }
 } // namespace Km271Timers
