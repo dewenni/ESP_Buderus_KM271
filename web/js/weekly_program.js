@@ -1,4 +1,4 @@
-// Raw positions are stable; chronological pairing is only a view of these bytes.
+// Decode received positions without mutation; writes rebuild chronological pairs.
 function decodeTimerProgram(raw) {
   if (!Array.isArray(raw) || raw.length !== 84 || raw.some(v => !Number.isInteger(v) || v < 0 || v > 255)) return { error: "timer_invalid" };
   const points = [];
@@ -57,8 +57,12 @@ function applyTimerChange(raw, change) {
     const on = add ? free[0] : change.on, off = add ? free[1] : change.off;
     set(on, start, true); set(off, end, false);
   }
-  if (decodeTimerProgram(output).error) return { error: "timer_overlap" };
-  return { raw: output };
+  const updated = decodeTimerProgram(output);
+  if (updated.error) return { error: "timer_overlap" };
+  // Match the firmware's interval-slot order, including week-crossing pairs.
+  const ordered = updated.periods.flatMap(p => [...output.slice(p.on * 2, p.on * 2 + 2), ...output.slice(p.off * 2, p.off * 2 + 2)]);
+  while (ordered.length < 84) ordered.push(0xc2, 0x90);
+  return { raw: ordered };
 }
 
 function timerTime(minutes) {
