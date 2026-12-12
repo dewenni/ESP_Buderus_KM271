@@ -134,9 +134,9 @@
 .tools-config-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: stretch; }
 .tools-config-file-actions { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .tools-configuration .tools-config-actions > button { width: 100%; }
-/* Share row heights, including wrapped filenames and button labels. */
-.tools-configuration .tools-update-methods { grid-template-rows: repeat(4, auto); }
-.tools-configuration .tools-update-method { display: grid; grid-template-rows: subgrid; grid-row: span 4; }
+/* Share row heights and reserve a separate row for the import status. */
+.tools-configuration .tools-update-methods { grid-template-rows: repeat(5, auto); }
+.tools-configuration .tools-update-method { display: grid; grid-template-rows: subgrid; grid-row: span 5; }
 .tools-configuration form { display: contents; }
 @container (max-width: 700px) {
   .tools-configuration .tools-update-methods { grid-template-rows: none; }
