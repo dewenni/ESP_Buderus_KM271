@@ -61,8 +61,18 @@ struct s_cfg_wifi {
   char bssid[18];
 };
 
+// Ethernet chip selection (config.eth.phy_type). Stored in config.json:
+// only append new values, never renumber.
+enum ETH_PHY_SEL : uint8_t {
+  ETH_SEL_W5500 = 0,   // SPI
+  ETH_SEL_LAN8720 = 1, // RMII (internal EMAC, ESP32 only)
+  ETH_SEL_MAX = ETH_SEL_LAN8720
+};
+inline bool ethIsRmii(uint8_t sel) { return sel == ETH_SEL_LAN8720; }
+
 struct s_cfg_eth {
   bool enable = false;
+  uint8_t phy_type = ETH_SEL_W5500;
   char hostname[128];
   bool static_ip = false;
   char ipaddress[17];
@@ -77,6 +87,15 @@ struct s_cfg_eth {
   int gpio_rst;
   bool lvl_shift_en = false; // drive the enable pin of a level shifter (e.g. PCA9306) in front of W5500 RST
   int gpio_lvl_shift;
+  // LAN8720 (RMII, ESP32 only) - all unset by default (-1)
+  // WT32-ETH01: addr 1, MDC 23, MDIO 18, power 16, clk 0 (GPIO0_IN)
+  int phy_addr = -1;     // -1 = auto detect, 0..31 fixed
+  int gpio_mdc = -1;     // required
+  int gpio_mdio = -1;    // required
+  int gpio_power = -1;   // -1 = no power/oscillator enable pin
+  int8_t clk_mode = -1;  // required: 0=GPIO0_IN, 1=GPIO0_OUT, 2=GPIO16_OUT, 3=GPIO17_OUT
+  // W5500 (SPI)
+  int spi_mhz = 8;
 };
 
 struct s_cfg_mqtt {

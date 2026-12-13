@@ -537,6 +537,22 @@ const user_translations = {
     de: "Uhrzeit setzen",
     en: "set time",
   },
+  eth_phy_type: {
+    de: "Ethernet-Chip",
+    en: "Ethernet chip",
+  },
+  eth_phy_addr: {
+    de: "PHY-Adresse (-1 = Auto)",
+    en: "PHY address (-1 = auto)",
+  },
+  eth_spi_mhz: {
+    de: "SPI-Takt (MHz)",
+    en: "SPI clock (MHz)",
+  },
+  eth_clk_mode: {
+    de: "RMII-Takt",
+    en: "RMII clock",
+  },
   eth_lvl_shift: {
     de: "Level-Shifter aktivieren",
     en: "Enable level shifter",

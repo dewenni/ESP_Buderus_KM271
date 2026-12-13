@@ -15,6 +15,7 @@ document.addEventListener("DOMContentLoaded", function () {
   initWeeklyPrograms();
   initMqttConnectionStatus();
   initHomeAssistantSettings();
+  initEthernetSettings();
   initWiFiApDialog();
   initWiFiSsidDialog();
   loadSimulatedData();

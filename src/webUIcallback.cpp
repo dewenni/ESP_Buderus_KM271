@@ -218,6 +218,27 @@ void webCallback(const char *elementId, const char *value) {
   if (strcmp(elementId, "cfg_eth_enable") == 0) {
     config.eth.enable = EspStrUtil::stringToBool(value);
   }
+  if (strcmp(elementId, "cfg_eth_phy_type") == 0) {
+    config.eth.phy_type = constrain((int)strtoul(value, NULL, 10), ETH_SEL_W5500, ETH_SEL_MAX);
+  }
+  if (strcmp(elementId, "cfg_eth_phy_addr") == 0) {
+    config.eth.phy_addr = constrain((int)strtol(value, NULL, 10), -1, 31);
+  }
+  if (strcmp(elementId, "cfg_eth_gpio_mdc") == 0) {
+    config.eth.gpio_mdc = strtol(value, NULL, 10);
+  }
+  if (strcmp(elementId, "cfg_eth_gpio_mdio") == 0) {
+    config.eth.gpio_mdio = strtol(value, NULL, 10);
+  }
+  if (strcmp(elementId, "cfg_eth_gpio_power") == 0) {
+    config.eth.gpio_power = strtol(value, NULL, 10);
+  }
+  if (strcmp(elementId, "cfg_eth_spi_mhz") == 0) {
+    config.eth.spi_mhz = constrain((int)strtol(value, NULL, 10), 1, 80);
+  }
+  if (strcmp(elementId, "cfg_eth_clk_mode") == 0) {
+    config.eth.clk_mode = constrain((int)strtol(value, NULL, 10), -1, 3);
+  }
   if (strcmp(elementId, "cfg_eth_hostname") == 0) {
     snprintf(config.eth.hostname, sizeof(config.eth.hostname), "%s", value);
   }

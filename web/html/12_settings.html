@@ -327,7 +327,7 @@
             </details>
 <hr />
 <details name="settings-network">
-              <summary>Ethernet (W5500)</summary>
+              <summary>Ethernet</summary>
               <div class="section-header">
                 <label for="eth_enable" data-i18n="activate"></label>
                 <div class="switch-container">
@@ -343,7 +343,47 @@
                 <label for="cfg_eth_hostname" data-i18n="hostname"></label>
                 <input type="text" id="cfg_eth_hostname" name="eth_hostname" />
               </div>
+              <div class="settings-field settings-field--wide">
+                <label for="cfg_eth_phy_type" data-i18n="eth_phy_type"></label>
+                <select id="cfg_eth_phy_type" name="eth_phy_type">
+                  <option value="0">W5500 (SPI)</option>
+                  <option value="1">LAN8720 (RMII)</option>
+                </select>
+              </div>
+              <div class="ETH_RMII settings-fields">
+                <div class="settings-field settings-field--compact">
+                  <label for="cfg_eth_phy_addr" data-i18n="eth_phy_addr"></label>
+                  <input type="number" min="-1" max="31" id="cfg_eth_phy_addr" name="eth_phy_addr" title="-1 = Auto" />
+                </div>
+                <div class="settings-field settings-field--compact">
+                  <label for="cfg_eth_gpio_mdc">GPIO MDC</label>
+                  <input type="number" id="cfg_eth_gpio_mdc" name="eth_gpio_mdc" />
+                </div>
+                <div class="settings-field settings-field--compact">
+                  <label for="cfg_eth_gpio_mdio">GPIO MDIO</label>
+                  <input type="number" id="cfg_eth_gpio_mdio" name="eth_gpio_mdio" />
+                </div>
+                <div class="settings-field settings-field--compact">
+                  <label for="cfg_eth_gpio_power">GPIO Power</label>
+                  <input type="number" min="-1" id="cfg_eth_gpio_power" name="eth_gpio_power" title="-1 = --" />
+                </div>
+                <div class="settings-field settings-field--wide">
+                  <label for="cfg_eth_clk_mode" data-i18n="eth_clk_mode"></label>
+                  <select id="cfg_eth_clk_mode" name="eth_clk_mode">
+                    <option value="-1">--</option>
+                    <option value="0">GPIO0 IN</option>
+                    <option value="1">GPIO0 OUT</option>
+                    <option value="2">GPIO16 OUT</option>
+                    <option value="3">GPIO17 OUT</option>
+                  </select>
+                </div>
+              </div>
+              <div class="ETH_SPI">
               <div class="settings-fields">
+              <div class="settings-field settings-field--compact">
+                <label for="cfg_eth_spi_mhz" data-i18n="eth_spi_mhz"></label>
+                <input type="number" min="1" max="80" id="cfg_eth_spi_mhz" name="eth_spi_mhz" />
+              </div>
 <div class="settings-field settings-field--compact">
 <div class="leftright">
                 <label for="cfg_eth_gpio_sck">GPIO CLK</label>
@@ -414,6 +454,7 @@
                     id="cfg_eth_gpio_lvl_shift"
                     name="eth_gpio_lvl_shift" />
                 </div>
+              </div>
               </div>
 <div class="section-header">
                 <label for="man_ip_enable" data-i18n="static_ip"></label>
