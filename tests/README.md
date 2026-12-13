@@ -185,8 +185,16 @@ existing format. No buffer enlargement, broker or device is involved.
 compiler and AddressSanitizer/UndefinedBehaviorSanitizer. It checks all 150
 retained rows in both buffers, incremental bounded batches, independent cursors,
 overwrite recovery, clearing, 31-bit revision wrap and switching between system
-and KM271 logs with equal sequence numbers. Critical sections are stubbed; ESP
+and KM271 logs with equal sequence numbers. It also checks interleaved system log
+fragments, blank lines, preserved message parentheses and independent clearing of
+the two buffers. Critical sections are stubbed; ESP
 task scheduling, real WebSocket queues and on-device scroll behavior require
 separate device tests. Run it through unittest discovery or with
 `python3 -B -m unittest discover -s tests -p test_logger_buffer.py`.
 The shared browser behavior is tested in EspWebUI's `tests/test_logger_ui.cjs`.
+
+`python3 -B tests/test_wifi_reconnect.py` compiles the WLAN event and retry logic
+with a C++17 compiler and simulated network and timer state. It checks Info logs
+on connection loss, immediate and delayed retries, OTA and scan guards, Ethernet
+priority, stack reset and data storage before last-resort reboot. Driver timing,
+IP assignment and reconnection to a real access point require an ESP test.

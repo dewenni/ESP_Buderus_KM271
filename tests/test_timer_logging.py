@@ -11,17 +11,22 @@ class TimerLoggingTests(unittest.TestCase):
     @unittest.skipUnless(shutil.which('c++'), 'Requires a C++11 compiler')
     def test_timer_log_fits_without_changing_mqtt(self):
         source = (ROOT / 'src/message.cpp').read_text()
-        start = source.index('void addLogBuffer(')
-        opening = source.index('{', start)
-        depth, end = 1, opening + 1
-        while depth:
-            depth += (source[end] == '{') - (source[end] == '}')
-            end += 1
-        ring = source[start:end]
+        def function(signature):
+            start = source.index(signature)
+            opening = source.index('{', start)
+            depth, end = 1, opening + 1
+            while depth:
+                depth += (source[end] == '{') - (source[end] == '}')
+                end += 1
+            return source[start:end]
+
+        ring = '\n'.join(function(signature) for signature in (
+            'static void storeLogLine(', 'void addLogBuffer('))
         # Compile the actual CONFIG route; other message types are unrelated.
         route = source[source.index('void km271Msg('):].split('  case KM_TYP_STATUS:', 1)[0] + 'default: break; }}'
         harness = r'''
 #include <cassert>
+#include <cctype>
 #include <cstring>
 #include <cstdio>
 #include <string>

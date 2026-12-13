@@ -16,7 +16,7 @@ class LoggerBufferTests(unittest.TestCase):
         header = (ROOT / 'include/message.h').read_text().replace('#include <Arduino.h>', '#include <cstdint>').replace('#pragma once', '')
 
         def function(name):
-            start = re.search(r'^(?:void|uint32_t|s_logdata \*)' + r'\s*' + name + r'\(', source, re.M).start()
+            start = re.search(r'^(?:static )?(?:void|uint32_t|s_logdata \*)' + r'\s*' + name + r'\(', source, re.M).start()
             opening = source.index('{', start)
             depth, end = 1, opening + 1
             while depth:
@@ -28,7 +28,10 @@ class LoggerBufferTests(unittest.TestCase):
 #include <cassert>
 #include <cstdio>
 #include <cstring>
+#include <cctype>
 HEADER
+using TaskHandle_t = const void *;
+PENDING
 static s_logdata sysLog{}, kmLog{};
 static constexpr uint32_t LOG_REVISION_MASK = 0x7fffffffU;
 #define portENTER_CRITICAL(x) ((void)0)
@@ -92,10 +95,32 @@ int main() {
   assert(batch.reset && batch.count == 1 && strcmp(batch.entries[0], "[time]  system") == 0);
   uint32_t cursor = logRevision(SYSLOG); addLogBuffer(KMLOG, "other source");
   readLogBatch(SYSLOG, false, cursor, batch); assert(!batch.reset && batch.count == 0);
+  clearLogBuffer(SYSLOG); clearLogBuffer(KMLOG);
+  int wifiTask = 0, appTask = 0;
+  captureLogFragment("\033[31mE (123) wifi: ", &wifiTask, "time");
+  captureLogFragment("I (124) MQTT: ", &appTask, "time");
+  addLogBuffer(KMLOG, "  I (123) boiler (status)");
+  clearLogBuffer(KMLOG);
+  addLogBuffer(KMLOG, "  I (123) boiler (status)");
+  captureLogFragment("retry (backoff level 1)\n", &appTask, "time");
+  captureLogFragment("sta is connecting, cannot set config\033[0m\n\r\n  \n", &wifiTask, "time");
+  readLogBatch(SYSLOG, true, 0, batch);
+  assert(batch.count == 2);
+  assert(strcmp(batch.entries[0], "[time]  I  MQTT: retry (backoff level 1)") == 0);
+  assert(strcmp(batch.entries[1], "[time]  E  wifi: sta is connecting, cannot set config") == 0);
+  readLogBatch(KMLOG, true, 0, batch);
+  assert(batch.count == 1 && strcmp(batch.entries[0], "[time]    I (123) boiler (status)") == 0);
+  captureLogFragment("stale", &wifiTask, "time");
+  clearLogBuffer(SYSLOG);
+  captureLogFragment("fresh\n", &wifiTask, "time");
+  readLogBatch(SYSLOG, true, 0, batch);
+  assert(batch.count == 1 && strcmp(batch.entries[0], "[time]  fresh") == 0);
   puts("PASS: both logger buffers, 150 rows, bounded batches, overwrite, clear, wrap and source switches.");
 }
-'''.replace('#include <cassert>', '#include <cassert>\n#include <initializer_list>').replace('HEADER', header).replace('FUNCTIONS', '\n'.join(function(name) for name in (
-            'getLogBuffer', 'clearLogBuffer', 'logRevision', 'readLogBatch', 'addLogBuffer')))
+'''.replace('#include <cassert>', '#include <cassert>\n#include <initializer_list>').replace('HEADER', header).replace('PENDING', source[
+    source.index('struct PendingLogLine {'):source.index('// Reserve the high cursor')]
+).replace('FUNCTIONS', '\n'.join(function(name) for name in (
+            'getLogBuffer', 'storeLogLine', 'captureLogFragment', 'clearLogBuffer', 'logRevision', 'readLogBatch', 'addLogBuffer')))
         with tempfile.TemporaryDirectory(prefix='buderus-logger-') as directory:
             cpp = Path(directory) / 'test.cpp'
             cpp.write_text(code)
