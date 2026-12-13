@@ -112,7 +112,7 @@ struct s_cfg_gpio {
 };
 
 struct s_cfg_auth {
-  bool enable = true;
+  bool enable = false;
   char user[64];
   char password[64];
 };
