@@ -87,6 +87,10 @@ void configFinalCheck() {
   config.lang = constrain(config.lang, 0, MAX_LANG - 1);
   config.mqtt.lang = constrain(config.mqtt.lang, 0, MAX_LANG - 1);
   config.log.filter = constrain(config.log.filter, 0, LOG_FILTER_SYSTEM);
+  config.eth.phy_type = constrain(config.eth.phy_type, ETH_SEL_W5500, ETH_SEL_MAX);
+  config.eth.clk_mode = constrain(config.eth.clk_mode, -1, 3);
+  config.eth.phy_addr = constrain(config.eth.phy_addr, -1, 31);
+  config.eth.spi_mhz = constrain(config.eth.spi_mhz, 1, 80);
 
   // set log level
   setLogLevel(config.log.level);
@@ -168,55 +172,67 @@ void checkGPIO() {
     ESP_LOGE(TAG, "GPIO %d is used multiple times (trigger_oilcounter)", config.gpio.trigger_oilcounter);
   }
 
-  if (config.eth.gpio_cs == 0) {
-    config.eth.gpio_cs = -1;
-    invalidETH = true;
-  } else if (isDuplicate(config.eth.gpio_cs)) {
-    ESP_LOGE(TAG, "GPIO %d is used multiple times (eth.gpio_cs)", config.eth.gpio_cs);
-  }
-
-  if (config.eth.gpio_irq == 0) {
-    config.eth.gpio_irq = -1;
-    invalidETH = true;
-  } else if (isDuplicate(config.eth.gpio_irq)) {
-    ESP_LOGE(TAG, "GPIO %d is used multiple times (eth.gpio_irq)", config.eth.gpio_irq);
-  }
-
-  if (config.eth.gpio_miso == 0) {
-    config.eth.gpio_miso = -1;
-    invalidETH = true;
-  } else if (isDuplicate(config.eth.gpio_miso)) {
-    ESP_LOGE(TAG, "GPIO %d is used multiple times (eth.gpio_miso)", config.eth.gpio_miso);
-  }
-
-  if (config.eth.gpio_mosi == 0) {
-    config.eth.gpio_mosi = -1;
-    invalidETH = true;
-  } else if (isDuplicate(config.eth.gpio_mosi)) {
-    ESP_LOGE(TAG, "GPIO %d is used multiple times (eth.gpio_mosi)", config.eth.gpio_mosi);
-  }
-
-  if (config.eth.gpio_rst == 0) {
-    config.eth.gpio_rst = -1;
-    invalidETH = true;
-  } else if (isDuplicate(config.eth.gpio_rst)) {
-    ESP_LOGE(TAG, "GPIO %d is used multiple times (eth.gpio_rst)", config.eth.gpio_rst);
-  }
-
-  if (config.eth.gpio_lvl_shift == 0) {
-    config.eth.gpio_lvl_shift = -1;
-    if (config.eth.lvl_shift_en) {
-      ESP_LOGE(TAG, "invalid GPIO settings for ETH level shifter");
+  if (ethIsRmii(config.eth.phy_type)) {
+    // RMII data/clock pins are fixed in silicon; only MDC/MDIO/power are free
+    for (int gpio : {config.eth.gpio_mdc, config.eth.gpio_mdio, config.eth.gpio_power}) {
+      if (isDuplicate(gpio)) {
+        ESP_LOGE(TAG, "GPIO %d is used multiple times (eth RMII)", gpio);
+      }
     }
-  } else if (config.eth.lvl_shift_en && isDuplicate(config.eth.gpio_lvl_shift)) {
-    ESP_LOGE(TAG, "GPIO %d is used multiple times (eth.gpio_lvl_shift)", config.eth.gpio_lvl_shift);
-  }
+    if (config.eth.gpio_mdc <= 0 || config.eth.gpio_mdio <= 0 || config.eth.clk_mode < 0) {
+      invalidETH = true;
+    }
+  } else {
+    if (config.eth.gpio_cs == 0) {
+      config.eth.gpio_cs = -1;
+      invalidETH = true;
+    } else if (isDuplicate(config.eth.gpio_cs)) {
+      ESP_LOGE(TAG, "GPIO %d is used multiple times (eth.gpio_cs)", config.eth.gpio_cs);
+    }
 
-  if (config.eth.gpio_sck == 0) {
-    config.eth.gpio_sck = -1;
-    invalidETH = true;
-  } else if (isDuplicate(config.eth.gpio_sck)) {
-    ESP_LOGE(TAG, "GPIO %d is used multiple times (eth.gpio_sck)", config.eth.gpio_sck);
+    if (config.eth.gpio_irq == 0) {
+      config.eth.gpio_irq = -1;
+      invalidETH = true;
+    } else if (isDuplicate(config.eth.gpio_irq)) {
+      ESP_LOGE(TAG, "GPIO %d is used multiple times (eth.gpio_irq)", config.eth.gpio_irq);
+    }
+
+    if (config.eth.gpio_miso == 0) {
+      config.eth.gpio_miso = -1;
+      invalidETH = true;
+    } else if (isDuplicate(config.eth.gpio_miso)) {
+      ESP_LOGE(TAG, "GPIO %d is used multiple times (eth.gpio_miso)", config.eth.gpio_miso);
+    }
+
+    if (config.eth.gpio_mosi == 0) {
+      config.eth.gpio_mosi = -1;
+      invalidETH = true;
+    } else if (isDuplicate(config.eth.gpio_mosi)) {
+      ESP_LOGE(TAG, "GPIO %d is used multiple times (eth.gpio_mosi)", config.eth.gpio_mosi);
+    }
+
+    if (config.eth.gpio_rst == 0) {
+      config.eth.gpio_rst = -1;
+      invalidETH = true;
+    } else if (isDuplicate(config.eth.gpio_rst)) {
+      ESP_LOGE(TAG, "GPIO %d is used multiple times (eth.gpio_rst)", config.eth.gpio_rst);
+    }
+
+    if (config.eth.gpio_lvl_shift == 0) {
+      config.eth.gpio_lvl_shift = -1;
+      if (config.eth.lvl_shift_en) {
+        ESP_LOGE(TAG, "invalid GPIO settings for ETH level shifter");
+      }
+    } else if (config.eth.lvl_shift_en && isDuplicate(config.eth.gpio_lvl_shift)) {
+      ESP_LOGE(TAG, "GPIO %d is used multiple times (eth.gpio_lvl_shift)", config.eth.gpio_lvl_shift);
+    }
+
+    if (config.eth.gpio_sck == 0) {
+      config.eth.gpio_sck = -1;
+      invalidETH = true;
+    } else if (isDuplicate(config.eth.gpio_sck)) {
+      ESP_LOGE(TAG, "GPIO %d is used multiple times (eth.gpio_sck)", config.eth.gpio_sck);
+    }
   }
 
   if (config.sensor.ch1_gpio == 0) {
@@ -379,6 +395,13 @@ void configSaveToFile() {
   doc["wifi"]["bssid"] = config.wifi.bssid;
 
   doc["eth"]["enable"] = config.eth.enable;
+  doc["eth"]["phy_type"] = config.eth.phy_type;
+  doc["eth"]["phy_addr"] = config.eth.phy_addr;
+  doc["eth"]["gpio_mdc"] = config.eth.gpio_mdc;
+  doc["eth"]["gpio_mdio"] = config.eth.gpio_mdio;
+  doc["eth"]["gpio_power"] = config.eth.gpio_power;
+  doc["eth"]["clk_mode"] = config.eth.clk_mode;
+  doc["eth"]["spi_mhz"] = config.eth.spi_mhz;
   doc["eth"]["hostname"] = config.eth.hostname;
   doc["eth"]["static_ip"] = config.eth.static_ip;
   doc["eth"]["ipaddress"] = config.eth.ipaddress;
@@ -607,6 +630,13 @@ void configLoadFromFile() {
     EspStrUtil::readJSONstring(config.wifi.bssid, sizeof(config.wifi.bssid), doc["wifi"]["bssid"]);
 
     loadCfg(config.eth.enable, doc["eth"]["enable"]);
+    loadCfg(config.eth.phy_type, doc["eth"]["phy_type"]);
+    loadCfg(config.eth.phy_addr, doc["eth"]["phy_addr"]);
+    loadCfg(config.eth.gpio_mdc, doc["eth"]["gpio_mdc"]);
+    loadCfg(config.eth.gpio_mdio, doc["eth"]["gpio_mdio"]);
+    loadCfg(config.eth.gpio_power, doc["eth"]["gpio_power"]);
+    loadCfg(config.eth.clk_mode, doc["eth"]["clk_mode"]);
+    loadCfg(config.eth.spi_mhz, doc["eth"]["spi_mhz"]);
     EspStrUtil::readJSONstring(config.eth.hostname, sizeof(config.eth.hostname), doc["eth"]["hostname"]);
     loadCfg(config.eth.static_ip, doc["eth"]["static_ip"]);
     EspStrUtil::readJSONstring(config.eth.ipaddress, sizeof(config.eth.ipaddress), doc["eth"]["ipaddress"]);

@@ -241,3 +241,16 @@ function initEquipmentPages() {
   window.addEventListener('resize', hide);
   document.getElementById('cfg_lang').addEventListener('change', hide);
 }
+
+function initEthernetSettings() {
+  const type = document.getElementById("cfg_eth_phy_type");
+  const update = () => {
+    const lan = type.value === "1"; // LAN8720, see ETH_PHY_SEL in config.h
+    document.querySelectorAll(".ETH_RMII").forEach(el => (el.style.display = lan ? "" : "none"));
+    document.querySelectorAll(".ETH_SPI").forEach(el => (el.style.display = lan ? "none" : ""));
+  };
+  type.addEventListener("change", update);
+  // config values arrive via WebSocket without a change event: refresh when the section opens
+  type.closest("details").addEventListener("toggle", update);
+  update();
+}

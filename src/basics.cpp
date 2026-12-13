@@ -2,9 +2,8 @@
 #include <WiFiMgn.h>
 #include <basics.h>
 
-#ifndef ETH_PHY_TYPE
-#define ETH_PHY_TYPE ETH_PHY_W5500
-#define ETH_PHY_ADDR 1
+#ifndef ETH_PHY_ADDR_AUTO
+#define ETH_PHY_ADDR_AUTO -1
 #endif
 
 /* P R O T O T Y P E S ********************************************************/
@@ -80,8 +79,44 @@ void onEthEvent(arduino_event_id_t event, arduino_event_info_t info) {
  * @param   none
  * @return  none
  * *******************************************************************/
-void setupETH() {
+/**
+ * @brief  map the stored chip selection to the Arduino ETH type
+ * @return false if the chip is not supported by this build / chip
+ */
+static bool ethTypeFromConfig(uint8_t sel, eth_phy_type_t &type, const char *&name) {
+  switch (sel) {
+#if CONFIG_ETH_USE_ESP32_EMAC
+  case ETH_SEL_LAN8720: type = ETH_PHY_LAN8720; name = "LAN8720"; return true;
+#endif
+  case ETH_SEL_W5500: type = ETH_PHY_W5500; name = "W5500"; return true;
+  default: return false;
+  }
+}
 
+#if CONFIG_ETH_USE_ESP32_EMAC
+/**
+ * @brief  LAN8720 via the internal EMAC (RMII). The RMII data pins are fixed
+ *         (GPIO 19/21/22/25/26/27, clock on GPIO 0/16/17); MDC, MDIO,
+ *         power pin, PHY address and clock mode are configurable.
+ */
+static bool beginRMII(eth_phy_type_t type, const char *name) {
+  static const eth_clock_mode_t clkModes[] = {ETH_CLOCK_GPIO0_IN, ETH_CLOCK_GPIO0_OUT, ETH_CLOCK_GPIO16_OUT, ETH_CLOCK_GPIO17_OUT};
+  if (config.eth.gpio_mdc < 0 || config.eth.gpio_mdio < 0 || config.eth.clk_mode < 0 || config.eth.clk_mode > 3) {
+    ESP_LOGE(TAG, "ETH %s: MDC, MDIO and RMII clock must be configured", name);
+    return false;
+  }
+  eth_clock_mode_t clk = clkModes[config.eth.clk_mode];
+  int32_t addr = config.eth.phy_addr < 0 ? ETH_PHY_ADDR_AUTO : config.eth.phy_addr;
+  ESP_LOGI(TAG, "ETH %s: RMII, addr %d, MDC %d, MDIO %d, power %d, clk mode %d", name, config.eth.phy_addr, config.eth.gpio_mdc,
+           config.eth.gpio_mdio, config.eth.gpio_power, config.eth.clk_mode);
+  return ETH.begin(type, addr, config.eth.gpio_mdc, config.eth.gpio_mdio, config.eth.gpio_power, clk);
+}
+#endif
+
+/**
+ * @brief  W5500 on SPI3 using the native ESP-IDF SPI driver.
+ */
+static bool beginSPI(eth_phy_type_t type, const char *name) {
   // KM271-WiFi: W5500 RST (J7.6) is routed through the I2C level shifter (PCA9306).
   // Enable it before ETH.begin(), otherwise the reset pulse does not reach the W5500.
   if (config.eth.lvl_shift_en && config.eth.gpio_lvl_shift >= 0) {
@@ -92,14 +127,34 @@ void setupETH() {
   pinMode(config.eth.gpio_irq, INPUT_PULLUP);
   pinMode(config.eth.gpio_rst, OUTPUT);
 
+  // Let ETH initialize the bus; do not also call Arduino SPI.begin() on it.
+  ESP_LOGI(TAG, "ETH %s: native ESP-IDF SPI, %d MHz", name, config.eth.spi_mhz);
+  return ETH.begin(type, 1, config.eth.gpio_cs, config.eth.gpio_irq, config.eth.gpio_rst, SPI3_HOST, config.eth.gpio_sck,
+                   config.eth.gpio_miso, config.eth.gpio_mosi, (uint8_t)config.eth.spi_mhz);
+}
+
+void setupETH() {
+
   Network.onEvent(onEthEvent);
 
-  // Use the native ESP-IDF SPI driver on SPI3 (the ESP32's previous VSPI bus).
-  // Let ETH initialize the bus; do not also call Arduino SPI.begin() on it.
-  ESP_LOGI(TAG, "ETH W5500: native ESP-IDF SPI, 8 MHz");
-  if (!ETH.begin(ETH_PHY_TYPE, ETH_PHY_ADDR, config.eth.gpio_cs, config.eth.gpio_irq, config.eth.gpio_rst,
-                 SPI3_HOST, config.eth.gpio_sck, config.eth.gpio_miso, config.eth.gpio_mosi, 8)) {
-    ESP_LOGE(TAG, "ETH initialization failed (W5500 SPI: 8 MHz)");
+  eth_phy_type_t type;
+  const char *name = "";
+  if (!ethTypeFromConfig(config.eth.phy_type, type, name)) {
+    ESP_LOGE(TAG, "ETH chip %d is not supported on this ESP32 / build", config.eth.phy_type);
+    return;
+  }
+
+  bool ok = false;
+  if (ethIsRmii(config.eth.phy_type)) {
+#if CONFIG_ETH_USE_ESP32_EMAC
+    ok = beginRMII(type, name);
+#endif
+  } else {
+    ok = beginSPI(type, name);
+  }
+
+  if (!ok) {
+    ESP_LOGE(TAG, "ETH initialization failed (%s)", name);
     return;
   }
 
