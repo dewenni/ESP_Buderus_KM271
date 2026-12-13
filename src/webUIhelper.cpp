@@ -1,4 +1,5 @@
 #include <language.h>
+#include <message.h>
 #include <webUI.h>
 #include <webUIhelper.h>
 
@@ -33,88 +34,35 @@ const char *errOkString(uint8_t value) {
   return ret_str;
 }
 
-/**
- * *******************************************************************
- * @brief   update Logger output
- * @param   none
- * @return  none
- * *******************************************************************/
-static int logLine, logIdx = 0;
-static bool logReadActive = false;
-JsonDocument jsonLog;
-e_logTyp logType;
+// The selected source remains shared across browsers, as in the previous logger.
+static e_logTyp logType = SYSLOG;
 
-void webClearLog() {
-  if (logType == SYSLOG) {
-    clearLogBuffer(SYSLOG);
-  } else {
-    clearLogBuffer(KMLOG);
-  }
+void webClearLog() { clearLogBuffer(logType); }
+
+void webSetLogType(e_logTyp typ) {
+  logType = typ;
+  webUI.wsUpdateWebValue("p10_logger_type", static_cast<long>(logType));
 }
 
-void webSetLogType(e_logTyp typ) { logType = typ; };
+void webUpdateLog() { webUI.wsNotifyLogChanged(logRevision(logType), config.log.order); }
 
-bool webLogRefreshActive() { return logReadActive; }
-
-void webReadLogBuffer() {
-  logReadActive = true;
-  logLine = 0;
-  logIdx = 0;
-}
-
-void webReadLogBufferCyclic() {
-
-  jsonLog.clear();
-  jsonLog["type"] = "logger";
-  jsonLog["cmd"] = "add_log";
-  JsonArray entryArray = jsonLog["entry"].to<JsonArray>();
-
-  s_logdata *pLogData;
-  if (logType == SYSLOG) {
-    pLogData = getLogBuffer(SYSLOG);
-  } else {
-    pLogData = getLogBuffer(KMLOG);
-  }
-
-  while (logReadActive) {
-
-    if (logLine == 0 && pLogData->lastLine == 0) {
-      // log empty
-      logReadActive = false;
-      return;
-    }
-    if (config.log.order == 1) {
-      logIdx = (pLogData->lastLine - logLine - 1) % MAX_LOG_LINES;
-    } else {
-      if (pLogData->buffer[pLogData->lastLine][0] == '\0') {
-        // buffer is not full - start reading at element index 0
-        logIdx = logLine % MAX_LOG_LINES;
-      } else {
-        // buffer is full - start reading at element index "pLogData->lastLine"
-        logIdx = (pLogData->lastLine + logLine) % MAX_LOG_LINES;
-      }
-    }
-    if (logIdx < 0) {
-      logIdx += MAX_LOG_LINES;
-    }
-    if (logIdx >= MAX_LOG_LINES) {
-      logIdx = 0;
-    }
-    if (logLine == MAX_LOG_LINES - 1) {
-      // end
-      webUI.wsUpdateWebJSON(jsonLog);
-      logReadActive = false;
-      return;
-    } else {
-      if (pLogData->buffer[logIdx][0] != '\0') {
-        entryArray.add(pLogData->buffer[logIdx]);
-        logLine++;
-      } else {
-        // no more entries
-        logReadActive = false;
-        webUI.wsUpdateWebJSON(jsonLog);
-        return;
-      }
-    }
-  }
+// Called on the loop task, with one small batch per browser request.
+void webReadLogBatch(uint32_t clientId, const char *value) {
+  JsonDocument request;
+  if (deserializeJson(request, value) || !request["request"].is<uint32_t>() ||
+      (!request["cursor"].isNull() && !request["cursor"].is<uint32_t>())) return;
+  LogBatch batch;
+  readLogBatch(logType, request["cursor"].isNull(), request["cursor"] | 0U, batch);
+  JsonDocument reply;
+  reply["type"] = "loggerEntries";
+  reply["request"] = request["request"].as<uint32_t>();
+  reply["cursor"] = batch.cursor;
+  reply["reset"] = batch.reset;
+  reply["more"] = batch.more;
+  reply["order"] = config.log.order;
+  reply["limit"] = MAX_LOG_LINES;
+  reply["source"] = static_cast<uint8_t>(logType);
+  JsonArray entries = reply["entries"].to<JsonArray>();
+  for (uint8_t i = 0; i < batch.count; ++i) entries.add(batch.entries[i]);
+  webUI.wsSendClient(clientId, reply);
 }

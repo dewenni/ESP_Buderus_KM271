@@ -21,6 +21,9 @@ static char pushoverBuffer[MSG_BUF_SIZE]; // Buffer for Pushover messages
 static const char *TAG = "MSG";           // LOG TAG
 esp_log_level_t logLevel = ESP_LOG_INFO;
 static s_logdata kmLog, sysLog;
+static portMUX_TYPE logMux = portMUX_INITIALIZER_UNLOCKED;
+// Reserve the high cursor bit for the log source, so changing sources resets readers.
+static constexpr uint32_t LOG_REVISION_MASK = 0x7fffffffU;
 static HTTPClient http;
 
 static muTimer pushoverSendTimer = muTimer();
@@ -200,48 +203,60 @@ int custom_vprintf(const char *format, va_list args) {
  * @return  none
  * *******************************************************************/
 void clearLogBuffer(e_logTyp typ) {
-
-  switch (typ) {
-  case SYSLOG:
-    sysLog.lastLine = 0;
-    for (int i = 0; i < MAX_LOG_LINES; i++) {
-      memset(sysLog.buffer[i], 0, sizeof(sysLog.buffer[i]));
-    }
-    break;
-  case KMLOG:
-    kmLog.lastLine = 0;
-    for (int i = 0; i < MAX_LOG_LINES; i++) {
-      memset(kmLog.buffer[i], 0, sizeof(kmLog.buffer[i]));
-    }
-    break;
-  default:
-    break;
+  s_logdata *data = getLogBuffer(typ);
+  if (!data) return;
+  portENTER_CRITICAL(&logMux);
+  data->lastLine = 0;
+  data->count = 0;
+  data->revision = (data->revision + 1) & LOG_REVISION_MASK;
+  for (int i = 0; i < MAX_LOG_LINES; i++) {
+    memset(data->buffer[i], 0, sizeof(data->buffer[i]));
   }
+  portEXIT_CRITICAL(&logMux);
+}
+
+uint32_t logRevision(e_logTyp typ) {
+  s_logdata *data = getLogBuffer(typ);
+  if (!data) return 0;
+  portENTER_CRITICAL(&logMux);
+  const uint32_t revision = data->revision | (static_cast<uint32_t>(typ) << 31);
+  portEXIT_CRITICAL(&logMux);
+  return revision;
+}
+
+void readLogBatch(e_logTyp typ, bool full, uint32_t cursor, LogBatch &batch) {
+  s_logdata *data = getLogBuffer(typ);
+  const uint32_t source = static_cast<uint32_t>(typ) << 31;
+  portENTER_CRITICAL(&logMux);
+  uint32_t remaining = (data->revision - (cursor & LOG_REVISION_MASK)) & LOG_REVISION_MASK;
+  batch.reset = full || (cursor & ~LOG_REVISION_MASK) != source || remaining > data->count;
+  if (batch.reset) remaining = data->count;
+  batch.count = remaining < LOG_BATCH_LINES ? remaining : LOG_BATCH_LINES;
+  int index = (data->lastLine + MAX_LOG_LINES - remaining) % MAX_LOG_LINES;
+  for (uint8_t i = 0; i < batch.count; ++i) {
+    memcpy(batch.entries[i], data->buffer[index], MAX_LOG_ENTRY);
+    index = (index + 1) % MAX_LOG_LINES;
+  }
+  batch.cursor = source | ((data->revision - remaining + batch.count) & LOG_REVISION_MASK);
+  batch.more = remaining > batch.count;
+  portEXIT_CRITICAL(&logMux);
 }
 
 /**
  * *******************************************************************
  * @brief   add new entry to LogBuffer
- * @param   none
- * @return  none
  * *******************************************************************/
 void addLogBuffer(e_logTyp typ, const char *message) {
-
-  switch (typ) {
-  case SYSLOG:
-    if (strlen(message) != 0) {
-      snprintf(sysLog.buffer[sysLog.lastLine], sizeof(sysLog.buffer[sysLog.lastLine]), "[%s]  %s", EspStrUtil::getDateTimeString(), message);
-      sysLog.lastLine = (sysLog.lastLine + 1) % MAX_LOG_LINES; // update the lastLine index in a circular manner
-    }
-    break;
-  case KMLOG:
-    if (strlen(message) != 0) {
-      snprintf(kmLog.buffer[kmLog.lastLine], sizeof(kmLog.buffer[kmLog.lastLine]), "[%s]  %s", EspStrUtil::getDateTimeString(), message);
-      kmLog.lastLine = (kmLog.lastLine + 1) % MAX_LOG_LINES; // update the lastLine index in a circular manner
-    }
-    break;
-  default:
-    break;
+  s_logdata *data = getLogBuffer(typ);
+  if (data && strlen(message) != 0) {
+    char entry[MAX_LOG_ENTRY] = {};
+    snprintf(entry, sizeof(entry), "[%s]  %s", EspStrUtil::getDateTimeString(), message);
+    portENTER_CRITICAL(&logMux);
+    memcpy(data->buffer[data->lastLine], entry, sizeof(entry));
+    data->lastLine = (data->lastLine + 1) % MAX_LOG_LINES;
+    if (data->count < MAX_LOG_LINES) ++data->count;
+    data->revision = (data->revision + 1) & LOG_REVISION_MASK;
+    portEXIT_CRITICAL(&logMux);
   }
 }
 

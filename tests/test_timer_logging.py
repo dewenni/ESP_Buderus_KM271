@@ -27,6 +27,10 @@ class TimerLoggingTests(unittest.TestCase):
 #include <string>
 #include <message.h>
 static s_logdata kmLog = {}, sysLog = {};
+static constexpr uint32_t LOG_REVISION_MASK = 0x7fffffffU;
+#define portENTER_CRITICAL(x) ((void)0)
+#define portEXIT_CRITICAL(x) ((void)0)
+s_logdata *getLogBuffer(e_logTyp typ) { return typ == SYSLOG ? &sysLog : typ == KMLOG ? &kmLog : nullptr; }
 namespace EspStrUtil { const char *getDateTimeString() { return "30.11.2026 - 19:53:20"; } }
 constexpr int LOG_FILTER_VALUES = 1;
 static struct { struct {bool enable = true, config_retain = true; const char *topic = "buderus";} mqtt; struct {bool enable = true; int filter = LOG_FILTER_VALUES;} log; } config;

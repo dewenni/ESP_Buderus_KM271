@@ -18,6 +18,5 @@ extern EspWebUI webUI;
 /* P R O T O T Y P E S ********************************************************/
 void webUISetup();
 void webUICyclic();
-void webReadLogBuffer();
 
 void applyWebAccessSettings();

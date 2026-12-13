@@ -241,3 +241,10 @@ function initEquipmentPages() {
   window.addEventListener('resize', hide);
   document.getElementById('cfg_lang').addEventListener('change', hide);
 }
+
+window.addEventListener("webui:message", event => {
+  if (event.detail.type !== "loggerEntries") return;
+  const select = document.getElementById("p10_logger_type");
+  select.value = String(event.detail.source);
+  changeLogType(select);
+});

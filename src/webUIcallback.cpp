@@ -600,32 +600,23 @@ void webCallback(const char *elementId, const char *value) {
     } else {
       webSetLogType(KMLOG);
     }
-    webUI.wsUpdateWebLog("", "clr_log"); // clear log
   }
   if (strcmp(elementId, "cfg_logger_filter") == 0) {
     // indexes LOG_FILTER[][6] - clamp like cfg_lang above, otherwise a crafted
     // WebSocket frame leaves the device one log write away from a wild read
     config.log.filter = constrain((int)strtoul(value, NULL, 10), 0, LOG_FILTER_SYSTEM);
     clearLogBuffer(KMLOG);
-    webUI.wsUpdateWebLog("", "clr_log"); // clear log
   }
   if (strcmp(elementId, "cfg_logger_level") == 0) {
     config.log.level = strtoul(value, NULL, 10);
     clearLogBuffer(KMLOG);
-    webUI.wsUpdateWebLog("", "clr_log"); // clear log
     setLogLevel(config.log.level);
   }
   if (strcmp(elementId, "cfg_logger_order") == 0) {
     config.log.order = strtoul(value, NULL, 10);
-    webUI.wsUpdateWebLog("", "clr_log"); // clear log
-    webReadLogBuffer();
   }
   if (strcmp(elementId, "p10_log_clr_btn") == 0) {
     webClearLog();
-    webUI.wsUpdateWebLog("", "clr_log"); // clear log
-  }
-  if (strcmp(elementId, "refresh_log") == 0 || strcmp(elementId, "p10_log_refresh_btn") == 0) {
-    webReadLogBuffer();
   }
   // Simulation
   if (strcmp(elementId, "cfg_sim_enable") == 0) {

@@ -1152,9 +1152,7 @@ void webUIupdates() {
   // perform GitHub update
   processGitHubUpdate();
 
-  if (webLogRefreshActive()) {
-    webReadLogBufferCyclic(); // update webUI Logger
-  }
+  if (!ota.isActive()) webUpdateLog();
 
   // ON-BROWSER-REFRESH: refresh ALL elements - do this step by step not to stress the connection
   if (refreshTimerAll.cycleTrigger(WEBUI_FAST_REFRESH_TIME_MS) && refreshRequest && !ota.isActive()) {

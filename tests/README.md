@@ -178,3 +178,15 @@ all fourteen blocks of both circuits in DE/EN, three maximum-width OFF points,
 empty slots, the complete timestamp within `MAX_LOG_ENTRY`, identical compact
 Telnet output and unchanged MQTT topics/payloads. Other config logs keep their
 existing format. No buffer enlargement, broker or device is involved.
+
+## Live logger
+
+`test_logger_buffer.py` compiles the production writer/reader with a C++17
+compiler and AddressSanitizer/UndefinedBehaviorSanitizer. It checks all 150
+retained rows in both buffers, incremental bounded batches, independent cursors,
+overwrite recovery, clearing, 31-bit revision wrap and switching between system
+and KM271 logs with equal sequence numbers. Critical sections are stubbed; ESP
+task scheduling, real WebSocket queues and on-device scroll behavior require
+separate device tests. Run it through unittest discovery or with
+`python3 -B -m unittest discover -s tests -p test_logger_buffer.py`.
+The shared browser behavior is tested in EspWebUI's `tests/test_logger_ui.cjs`.
