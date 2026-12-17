@@ -818,9 +818,17 @@ void mqttSendHaCfg_Sys() {
   mqttHaConfig(KM_DEBUG, "rx_age_s", "duration", "sensor", "s", "{{ value_json.rx_age_s }}", "mdi:timer-outline", TYP_TEXT, textPar());
   mqttHaConfig(KM_DEBUG, "sw_version", NULL, "sensor", NULL, "{{ value_json.sw_version }}", "mdi:github", TYP_TEXT, textPar());
 
-  mqttHaConfig(KM_SYSINFO, "restart_reason", NULL, "sensor", NULL, "{{ value_json.restart_reason }}", "mdi:information-outline", TYP_TEXT, textPar());
-  mqttHaConfig(KM_SYSINFO, "heap", NULL, "sensor", "%", "{{ value_json.heap.split(' ')[0] }}", "mdi:memory", TYP_TEXT, textPar());
-  mqttHaConfig(KM_SYSINFO, "flash", NULL, "sensor", "%", "{{ value_json.flash.split(' ')[0] }}", "mdi:harddisk", TYP_TEXT, textPar());
+  mqttHaConfig(KM_SYSINFO, "restart_reason", NULL, "sensor", NULL,
+               "{{ value_json.restart_reason if value_json is defined and value_json.restart_reason is string "
+               "else (this.state if this.state not in ['unknown', 'unavailable'] else none) }}",
+               "mdi:information-outline", TYP_TEXT, textPar());
+  // Home Assistant ignores empty template output for numeric MQTT sensors.
+  mqttHaConfig(KM_SYSINFO, "heap", NULL, "sensor", "%",
+               "{{ value_json.heap.split(' ')[0] if value_json is defined and value_json.heap is string else '' }}",
+               "mdi:memory", TYP_TEXT, textPar());
+  mqttHaConfig(KM_SYSINFO, "flash", NULL, "sensor", "%",
+               "{{ value_json.flash.split(' ')[0] if value_json is defined and value_json.flash is string else '' }}",
+               "mdi:harddisk", TYP_TEXT, textPar());
 }
 
 /**
