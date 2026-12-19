@@ -12,13 +12,13 @@ class DashboardHistory {
 }
 
 // Validate a page before touching the displayed history.
-function dashboardHistoryRows(message, offset) {
+function dashboardHistoryRows(message, offset, seconds) {
   if (!Array.isArray(message.rows) || message.rows.length > 4 || !Number.isInteger(message.now)) return null;
   let previous = -Infinity;
   for (const row of message.rows) {
     if (!Array.isArray(row) || row.length !== 15 || !row.every(Number.isInteger) ||
-        row[0] <= previous || row[0] > message.now || message.now - row[0] > 3600 ||
-        row[1] < 0 || row[1] > 255 || row[2] < 0 || row[2] > 3 ||
+        row[0] <= previous || row[0] > message.now || message.now - row[0] > seconds ||
+        row[1] < 0 || row[1] > 4095 || row[2] < 0 || row[2] > 63 ||
         row.slice(3).some(v => v < -32768 || v > 32767)) return null;
     previous = row[0];
   }
@@ -75,6 +75,10 @@ function dashboardChartSample(rows, time, sampleMs = DASHBOARD_SAMPLE_MS) {
 function initDashboardCharts() {
   const get = id => document.getElementById(id);
   const ready = get("p01_chart_valid"), lost = get("connectionLostBar"), tab = get("tab1");
+  const historyTab = get("tab15"), range = get("history_range");
+  const dashboardSeconds = 3600;
+  const view = () => tab.classList.contains("active") ? dashboardSeconds :
+    historyTab.classList.contains("active") ? Number(range.value) : 0;
   const sampleMs = DASHBOARD_SAMPLE_MS, timeoutMs = 15000;
   const language = () => get("cfg_lang").value === "1" ? "en" : "de";
   const text = key => user_translations[key][language()];
@@ -173,27 +177,88 @@ function initDashboardCharts() {
     overlay.addEventListener("pointerleave", () => { guide.setAttribute("visibility", "hidden"); summary(); });
     svg.append(guide, overlay); c.chart.replaceChildren(svg);
   }
-  let remoteRows = [], sequence = 0, boot = null, clockOffset = 0;
-  let requestId = 0, pending = null, timer, lastSync = 0;
-  const schedule = (callback, delay) => { clearTimeout(timer); timer = setTimeout(callback, delay); };
-  const retry = () => { pending = null; schedule(() => sync(true), 5000); };
+  const analysis = initOperatingHistory(charts, language);
+  const drawAnalysis = () => {
+    if (document.hidden || !historyTab.classList.contains("active")) return;
+    const seconds = Number(range.value);
+    const loading = cachedSeconds < seconds && connected();
+    if (!loading) {
+      analysis.render(remoteRows, seconds, false, cachedSeconds === seconds ? cachedBounds : null);
+      return;
+    }
+    if (!pending?.backwards || !pending.limit || pending.seconds < seconds) {
+      analysis.render([], seconds, true, null);
+      return;
+    }
+
+    const preview = pending.reuse ? pending.rows.concat(remoteRows) : pending.rows;
+    analysis.render(preview, seconds, true, pending.seconds === seconds ? pending.bounds : null);
+  };
+  let analysisQueued = false;
+  function queueAnalysis() {
+    if (analysisQueued || document.hidden || !historyTab.classList.contains("active")) return;
+    analysisQueued = true;
+    requestAnimationFrame(() => {
+      analysisQueued = false;
+      drawAnalysis();
+    });
+  }
+  let remoteRows = [], cachedSeconds = 0, cachedBounds = null, sequence = 0, boot = null, clockOffset = 0;
+  let requestId = 0, pending = null, timer;
+  function clearHistory() {
+    remoteRows = [];
+    cachedSeconds = 0;
+    cachedBounds = null;
+    sequence = 0;
+    boot = null;
+    clockOffset = 0;
+  }
+  function cancelTimer() {
+    clearTimeout(timer);
+    timer = undefined;
+  }
+  function schedule(callback, delay) {
+    cancelTimer();
+    timer = setTimeout(() => {
+      timer = undefined;
+      callback();
+    }, delay);
+  }
+  function retry() {
+    pending = null;
+    queueAnalysis();
+    schedule(() => sync(true), 5000);
+  }
   function requestPage() {
     if (!connected() || !pending) return;
-    ws.send(JSON.stringify({ elementId: "dashboard_history", value: `${pending.id}:${pending.cursor}:${pending.end}` }));
+    const suffix = pending.backwards ? ":back" : "";
+    const value = `${pending.id}:${pending.cursor}:${pending.limit}:${pending.seconds}${suffix}`;
+    ws.send(JSON.stringify({ elementId: "dashboard_history", value }));
     schedule(retry, 10000); // A full queue/lost response must not leave a half-loaded chart.
   }
-  function sync(full = false) {
-    if (!connected() || (pending && !full)) return;
-    pending = { id: ++requestId, cursor: full ? 0 : sequence + 1, end: 0 };
+  function sync(forceFull = false) {
+    const requested = view();
+    if (!connected() || !requested || document.hidden) return;
+    // Keep the larger snapshot while the dashboard only displays its last hour.
+    const seconds = Math.max(requested, cachedSeconds);
+    if (!forceFull && pending && pending.seconds >= seconds) return;
+    const backwards = forceFull || seconds > cachedSeconds;
+    const reuse = backwards && seconds > cachedSeconds && remoteRows.length > 0;
+    // Cached rows are consecutive ring entries, even if some minutes were missed.
+    const cursor = backwards ? (reuse ? sequence - remoteRows.length + 1 : 0) : sequence + 1;
+    pending = { id: ++requestId, cursor, limit: 0, seconds, backwards, reuse,
+      rows: [], bounds: null, snapshotEnd: 0, boot, offset: clockOffset };
     requestPage();
   }
-  function applyHistory() {
+  function applyHistory(rows = remoteRows) {
+    const cutoff = Date.now() - dashboardSeconds * 1000;
+    const recent = rows.filter(row => row[0] >= cutoff);
     for (const c of charts) {
-      c.history.rows = remoteRows.map(row => [row[0], ...(row[1] & (1 << c.bit) ?
+      c.history.rows = recent.map(row => [row[0], ...(row[1] & (1 << c.bit) ?
         row.slice(3 + 2 * c.bit, 5 + 2 * c.bit).map(v => v / 10) : [null, null])]);
     }
     for (const [i, state] of Object.values(states).entries()) {
-      state.history.rows = remoteRows.map(row => [row[0], row[1] & (1 << state.bit) ? (row[2] >> i) & 1 : null]);
+      state.history.rows = recent.map(row => [row[0], row[1] & (1 << state.bit) ? (row[2] >> i) & 1 : null]);
       // Never extend an overlay across an interval the ESP did not sample.
       state.history.rows = state.history.rows.flatMap((row, i, rows) =>
         i && row[0] - rows[i - 1][0] > sampleMs * 1.5 ? [[rows[i - 1][0] + sampleMs, null], row] : [row]);
@@ -205,24 +270,76 @@ function initDashboardCharts() {
     if (data.type !== "dashboardHistory" || !pending || data.request !== pending.id) return;
     if (![data.boot, data.end, data.next, data.nextIn].every(v => Number.isInteger(v) && v >= 0) ||
         typeof data.reset !== "boolean" || data.nextIn > 60 || (data.next && data.next > data.end)) { retry(); return; }
-    if (boot !== null && boot !== data.boot && !data.reset) { sync(true); return; }
-    const offset = data.reset ? Date.now() - data.now * 1000 : clockOffset;
-    const rows = dashboardHistoryRows(data, offset);
-    if (!rows || (!data.reset && rows.length && remoteRows.length && rows[0][0] <= remoteRows.at(-1)[0])) { retry(); return; }
-    clearTimeout(timer);
-    if (data.reset) { remoteRows = []; clockOffset = offset; }
-    boot = data.boot;
-    remoteRows.push(...rows);
-    remoteRows = remoteRows.filter(row => row[0] >= Date.now() - 3600000).slice(-61);
-    applyHistory();
-    if (data.next) {
-      pending.cursor = data.next; pending.end = data.end; requestPage();
-    } else {
-      sequence = data.end; pending = null; lastSync = Date.now();
-      schedule(() => sync(), Math.max(1000, data.nextIn * 1000 + 250));
+    if (pending.backwards && (data.reset !== !pending.limit || !Number.isInteger(data.first) ||
+        data.first < Math.max(1, pending.limit) || data.first > data.end + 1 ||
+        (data.next && (data.next <= data.first || (pending.cursor && data.next >= pending.cursor))))) {
+      retry();
+      return;
     }
+    if ((!pending.backwards && data.reset) || (!data.reset && pending.boot !== data.boot) ||
+        (pending.reuse && (data.boot !== boot || data.first > sequence || data.end < sequence))) {
+      if (data.boot !== boot || pending.reuse) clearHistory();
+      sync(true);
+      queueAnalysis();
+      return;
+    }
+
+    const offset = data.reset && !pending.reuse ? Date.now() - data.now * 1000 : pending.offset;
+    const rows = dashboardHistoryRows(data, offset, pending.seconds);
+    if (!rows) { retry(); return; }
+    const adjacent = pending.backwards ? pending.rows[0] ?? (pending.reuse ? remoteRows[0] : undefined) :
+      pending.rows.at(-1) ?? remoteRows.at(-1);
+    if (adjacent && rows.length && (pending.backwards ? rows.at(-1)[0] >= adjacent[0] : rows[0][0] <= adjacent[0])) {
+      retry();
+      return;
+    }
+    if (data.reset) {
+      if (boot !== null && boot !== data.boot) clearHistory();
+      pending.boot = data.boot;
+      pending.offset = offset;
+      pending.snapshotEnd = data.end;
+      pending.bounds = Array.isArray(data.bounds) && data.bounds.length === 12 &&
+        data.bounds.every(value => value === null || (Number.isInteger(value) && value >= -1280 && value <= 2550)) ?
+        data.bounds : null;
+    }
+    if (pending.backwards) pending.rows.unshift(...rows);
+    else pending.rows.push(...rows);
+    if (data.next) {
+      if (!cachedSeconds && tab.classList.contains("active")) applyHistory(pending.rows);
+      pending.cursor = data.next;
+      pending.limit = pending.backwards ? data.first : data.end;
+      if (cachedSeconds < Number(range.value)) queueAnalysis();
+      requestPage();
+      return;
+    }
+    if (pending.backwards) {
+      remoteRows = pending.reuse ? pending.rows.concat(remoteRows) : pending.rows;
+      cachedBounds = pending.bounds;
+      if (!pending.reuse) sequence = pending.snapshotEnd;
+    } else {
+      if (pending.rows.length) {
+        remoteRows.push(...pending.rows);
+        cachedBounds = null;
+      }
+      sequence = data.end;
+    }
+    cachedSeconds = pending.seconds;
+    const cutoff = Date.now() - cachedSeconds * 1000;
+    remoteRows = remoteRows.filter(row => row[0] >= cutoff).slice(-(cachedSeconds / 60 + 1));
+    boot = data.boot;
+    clockOffset = pending.offset;
+    pending = null;
+    if (tab.classList.contains("active")) applyHistory();
+    drawAnalysis();
+    schedule(sync, data.end > sequence ? 0 : Math.max(1000, data.nextIn * 1000 + 250));
   });
-  window.addEventListener("webui:connected", () => { mask = 0; sync(true); });
+  window.addEventListener("webui:connected", () => {
+    mask = 0;
+    clearHistory();
+    pending = null;
+    cancelTimer();
+    refresh();
+  });
   function updateLive() {
     const online = connected() && Date.now() - lastStatus <= timeoutMs;
     let changed = false;
@@ -237,24 +354,44 @@ function initDashboardCharts() {
     if (mutations.some(m => m.target === ready || ready.contains(m.target))) {
       mask = number(ready) || 0; lastStatus = Date.now();
     }
-    if (!connected()) { mask = 0; pending = null; clearTimeout(timer); }
+    if (!connected()) {
+      mask = 0;
+      pending = null;
+      cancelTimer();
+      drawAnalysis();
+    }
     updateLive();
   });
   observer.observe(ready, { childList: true, characterData: true, subtree: true });
   observer.observe(lost, { attributes: true, attributeFilter: ["style", "class"] });
   const resize = new ResizeObserver(() => charts.forEach(draw));
   charts.forEach(c => resize.observe(c.chart));
-  new MutationObserver(() => charts.forEach(draw)).observe(tab, { attributes: true, attributeFilter: ["class"] });
-  const localeObserver = new MutationObserver(() => charts.forEach(draw));
+  new ResizeObserver(drawAnalysis).observe(get("history_plot"));
+  let previousView = view();
+  const refresh = () => {
+    const seconds = view();
+    if (previousView !== seconds) {
+      previousView = seconds;
+      analysis.resetCursor();
+    }
+    if (tab.classList.contains("active")) applyHistory();
+    drawAnalysis();
+    if (seconds > (pending?.seconds ?? cachedSeconds) || timer === undefined) sync();
+  };
+  const pageObserver = new MutationObserver(refresh);
+  for (const page of [tab, historyTab]) pageObserver.observe(page, { attributes: true, attributeFilter: ["class"] });
+  range.addEventListener("change", refresh);
+  const equipmentObserver = new MutationObserver(drawAnalysis);
+  charts.forEach(c => equipmentObserver.observe(c.card, { attributes: true, attributeFilter: ["style", "hidden"] }));
+  const localeObserver = new MutationObserver(() => { charts.forEach(draw); drawAnalysis(); });
   charts.forEach(c => localeObserver.observe(c.card.querySelector(".dash-header"), { childList: true, characterData: true, subtree: true }));
-  get("cfg_lang").addEventListener("change", () => charts.forEach(draw));
+  get("cfg_lang").addEventListener("change", () => { charts.forEach(draw); drawAnalysis(); });
   document.addEventListener("visibilitychange", () => {
     if (!document.hidden) {
-      if (Date.now() - lastSync > sampleMs * 1.5) sync(true);
-      updateLive(); charts.forEach(draw);
+      updateLive();
+      refresh();
     }
   });
   setInterval(() => { updateLive(); charts.forEach(draw); }, sampleMs);
-  charts.forEach(draw); // Axes are visible immediately; the first page fills the history.
-  sync(true); // The socket may already be open when the page initializes.
+  refresh(); // The socket may already be open when the page initializes.
 }

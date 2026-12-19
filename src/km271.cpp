@@ -68,7 +68,7 @@ static constexpr uint8_t KM271_WRITE_RETRIES = 2;
 static char kmTmpMsg[256];
 static bool kmInitDone = false;
 // Bits 0..11: six temperature pairs; bits 12/13: burner / HC1 WW priority.
-static uint16_t chartValuesReceived = 0;
+static uint32_t chartValuesReceived = 0;
 static bool km271RefreshActive = false;
 
 // WebSocket callers run on AsyncTCP; MQTT and the serial state machine run
@@ -1217,6 +1217,7 @@ void parseInfo(uint8_t *data, int len) {
   case 0x8008: // 0x8008 : Percent
     if (config.km271.use_hc1) {
       kmStatus.HC1_PumpPower = data[2];
+      chartValuesReceived |= (1UL << 14);
       km271Msg(KM_TYP_STATUS, KM_STAT_TOPIC::HC1_PUMP[config.mqtt.lang], EspStrUtil::intToString(kmStatus.HC1_PumpPower));
     }
     break;
@@ -1350,6 +1351,7 @@ void parseInfo(uint8_t *data, int len) {
   case 0x811a: // 0x811a : Percent
     if (config.km271.use_hc2) {
       kmStatus.HC2_PumpPower = data[2];
+      chartValuesReceived |= (1UL << 15);
       km271Msg(KM_TYP_STATUS, KM_STAT_TOPIC::HC2_PUMP[config.mqtt.lang], EspStrUtil::intToString(kmStatus.HC2_PumpPower));
     }
     break;
@@ -1435,6 +1437,7 @@ void parseInfo(uint8_t *data, int len) {
 
   case 0x8429: // 0x8429 :  Bitfield
     kmStatus.HotWaterPumpStates = data[2];
+    chartValuesReceived |= (1UL << 16);
     km271Msg(KM_TYP_STATUS, KM_STAT_TOPIC::WW_PUMP_CHARGE[config.mqtt.lang], EspStrUtil::intToString(bitRead(kmStatus.HotWaterPumpStates, 0)));
     km271Msg(KM_TYP_STATUS, KM_STAT_TOPIC::WW_PUMP_CIRC[config.mqtt.lang], EspStrUtil::intToString(bitRead(kmStatus.HotWaterPumpStates, 1)));
     km271Msg(KM_TYP_STATUS, KM_STAT_TOPIC::WW_PUMP_SOLAR[config.mqtt.lang], EspStrUtil::intToString(bitRead(kmStatus.HotWaterPumpStates, 2)));
@@ -2616,9 +2619,9 @@ bool km271sendServiceCmd(uint8_t cmdPara[8]) {
  * @return  bool state of LogModeActive
  * *******************************************************************/
 bool km271GetLogMode() { return kmSerialStats.logModeActive; }
-uint8_t km271ChartValidity() {
+uint16_t km271ChartValidity() {
   if (!kmInitDone || !km271GetLogMode()) return 0;
-  uint8_t valid = 0;
+  uint16_t valid = 0;
   for (uint8_t i = 0; i < 6; ++i) {
     const uint16_t pair = 3U << (2 * i);
     if ((chartValuesReceived & pair) == pair) valid |= (1U << i);
@@ -2629,6 +2632,9 @@ uint8_t km271ChartValidity() {
   if (!config.km271.use_hc2) valid &= ~(1U << 4);
   if (chartValuesReceived & (1U << 12)) valid |= (1U << 6);
   if (config.km271.use_hc1 && (chartValuesReceived & (1U << 13))) valid |= (1U << 7);
+  if (config.km271.use_hc1 && (chartValuesReceived & (1UL << 14))) valid |= (1U << 8);
+  if (config.km271.use_hc2 && (chartValuesReceived & (1UL << 15))) valid |= (1U << 9);
+  if (config.km271.use_ww && (chartValuesReceived & (1UL << 16))) valid |= (3U << 10);
   return valid;
 }
 unsigned long km271GetTxBytes() { return kmSerialStats.TxBytes; }

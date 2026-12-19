@@ -46,6 +46,7 @@
     "p05_hw_op_mode": "Automatik",
     "p05_hw_proccess": "An",
     "p02_ww_circ": "0",
+    "history_circulation_off": "true",
     "p05_hw_circ": "Aus",
     "p07_language": "DE",
     "p07_display": "Kessel",
