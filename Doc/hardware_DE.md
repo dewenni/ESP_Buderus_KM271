@@ -28,13 +28,13 @@ Es beinhaltet den RS232/TTL Adapter und auch einen ESP32.
 
 ### KM271-WiFi v2.0 (ESP32-S3)
 
-Die neue Boardrevision verwendet einen ESP32-S3-WROOM-1-N8R2. Dafür die **ESP32-S3-Firmware** verwenden und unter Gerät → GPIO das Preset **Board 2.0 (ESP32-S3)** wählen. RX/TX liegen auf 18/17, WLAN-/Heartbeat-/Logmode-LEDs auf 21/38/39. Das bisherige Preset 0.0.6–1.x bleibt für ältere ESP32-Boards erhalten.
+Die neue Boardrevision verwendet einen ESP32-S3-WROOM-1-N8R2. Dafür die **ESP32-S3-Firmware** verwenden und unter Gerät → GPIO das Preset **Board 2.0 (ESP32-S3)** wählen. RX/TX liegen auf 18/17, WLAN-/Heartbeat-/Logmode-LEDs auf 21/38/39. Das Preset **Board 0.0.6–1.x (ESP32)** gilt für den klassischen ESP32.
 
-Bei einer frischen S3-Konfiguration sind diese Pins bereits voreingestellt. OneWire verwendet GPIO15; Kanal 2 ist ohne GPIO vorbelegt. Sensoren bleiben optional deaktiviert. GPIO19/20 für natives USB freihalten. Das GPIO-Preset ändert nur die Kommunikations- und LED-Pins und deaktiviert die Ölzähler-GPIOs; vorhandene Sensor- und Ethernet-Einstellungen separat prüfen und anschließend neu starten.
+Bei einer frischen S3-Konfiguration sind diese Pins bereits voreingestellt. OneWire verwendet GPIO15. Kanal 2 hat keinen vorbelegten GPIO. Sensoren bleiben optional deaktiviert. GPIO19/20 für natives USB freihalten.
 
-Für die W5500-Erweiterung: SCLK 12, MOSI 11, MISO 13, CS 10, INT 14, RST 16; kein Pegelwandler-Enable. Diese Werte sind bei einer frischen S3-Konfiguration vorbelegt, Ethernet bleibt deaktiviert.
+Das Preset und eine frische S3-Konfiguration setzen für die W5500-Erweiterung SCLK 12, MOSI 11, MISO 13, CS 10, INT 14 und RST 16. Board 2.0 führt das Reset-Signal direkt und verwendet keinen Pegelwandler. Ethernet bei Bedarf unter **Netzwerk → Ethernet (W5500)** aktivieren und nach GPIO-Änderungen neu starten.
 
-Die Pinbelegung folgt den [v2.0-Software-Anforderungen](https://github.com/the78mole/km271-wifi/blob/148b85529cf4247615d486f39032ff758c389e69/KM217-WiFi/req/05_software_requirements.sdoc) und den [Ethernet-Anforderungen](https://github.com/the78mole/km271-wifi/blob/148b85529cf4247615d486f39032ff758c389e69/EXTENSIONS/ETH_W5500/req/05_software_requirements.sdoc). Ältere Texte im Hardware-Repository enthalten noch ESP32-Pins.
+Die Pinbelegung folgt dem [Schaltplan für Board 2.0](https://github.com/the78mole/km271-wifi/blob/v1.0.13/KM217-WiFi/KM217-WiFi.kicad_sch).
 
 ![KM217_mod](KM271-WiFi.png)
 
@@ -77,6 +77,7 @@ Diese Pins gelten für klassische ESP32-Boards, nicht für v2.0 (ESP32-S3); die 
 | INT    |  14           | J7.8     |
 | RST    |  13           | J7.6     |
 
+Bei bestücktem PCA9306 den Level-Shifter mit GPIO EN 12 aktivieren. Für Board 0.1.0 ohne bestückten PCA9306 beschreibt der Hersteller eine Reset-Brücke. [W5500-Anleitung des Herstellers](https://github.com/the78mole/km271-wifi/tree/main/EXTENSIONS/ETH_W5500).
 
 Beispiel für einen generischen ESP32-Mini (bei Überschneidung mit seriellen RX-/TX-GPIOs oder anderen Komponenten andere freie Pins wählen)
 
@@ -163,7 +164,9 @@ Es besteht keine Notwendigkeit, den Sensor in der Software zu konfigurieren. Die
 
 ## GPIO-Presets
 
-Presets erkennen die Hardware nicht automatisch; die Firmware muss zum ESP-Chip passen. Beim Anwenden eines Presets werden die GPIOs des Ölzählers deaktiviert. Vorhandene Sensor- und Ethernet-Zuordnungen separat prüfen.
+Unter **Gerät → GPIO** das Preset passend zu Board und ESP-Chip wählen und mit **Belegung übernehmen** anwenden. Beim Anwenden eines Presets werden die GPIOs des Ölzählers deaktiviert. Die Ethernet-Aktivierung, die Netzwerkeinstellungen und die Sensor-GPIOs bleiben erhalten.
+
+**Board 0.0.6–1.x (ESP32)** und **Board 2.0 (ESP32-S3)** setzen die W5500-Pins. **Board 0.0.5** hat noch keinen J7 für die Ethernet-Erweiterung. **Generic ESP32** ist ein Verdrahtungsbeispiel für einen klassischen ESP32 mit freien GPIOs 16 und 17 und externer LED an GPIO 21. Bei diesen beiden Presets bleiben individuell eingetragene Ethernet-GPIOs erhalten. [Schaltplan 0.0.5](https://github.com/the78mole/km271-wifi/blob/0.0.5/KM217-WiFi/KM217-WiFi.kicad_sch), [ESP32-DevKitC-Dokumentation](https://docs.espressif.com/projects/esp-dev-kits/en/latest/esp32/esp32-devkitc/user_guide.html).
 
 | Preset | RX | TX | WLAN-LED | Heartbeat-LED | Logmode-LED |
 | --- | ---: | ---: | ---: | ---: | ---: |

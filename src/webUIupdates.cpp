@@ -197,8 +197,16 @@ void updateGpioSettings() {
   webUI.addJson(jsonDoc, "cfg_gpio_led_wifi", config.gpio.led_wifi);
   webUI.addJson(jsonDoc, "cfg_gpio_led_oilcounter", config.gpio.led_oilcounter);
   webUI.addJson(jsonDoc, "cfg_gpio_trigger_oilcounter", config.gpio.trigger_oilcounter);
+  webUI.addJson(jsonDoc, "cfg_eth_gpio_sck", config.eth.gpio_sck);
+  webUI.addJson(jsonDoc, "cfg_eth_gpio_mosi", config.eth.gpio_mosi);
+  webUI.addJson(jsonDoc, "cfg_eth_gpio_miso", config.eth.gpio_miso);
+  webUI.addJson(jsonDoc, "cfg_eth_gpio_cs", config.eth.gpio_cs);
+  webUI.addJson(jsonDoc, "cfg_eth_gpio_irq", config.eth.gpio_irq);
+  webUI.addJson(jsonDoc, "cfg_eth_gpio_rst", config.eth.gpio_rst);
+  webUI.addJson(jsonDoc, "cfg_eth_gpio_lvl_shift", config.eth.gpio_lvl_shift);
 
   webUI.wsUpdateWebJSON(jsonDoc);
+  webUI.wsUpdateWebState("cfg_eth_lvl_shift_en", config.eth.lvl_shift_en);
 }
 
 /**

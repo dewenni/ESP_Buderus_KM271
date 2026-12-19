@@ -28,13 +28,13 @@ It includes the RS232/TTL Adapter and also an ESP32.
 
 ### KM271-WiFi v2.0 (ESP32-S3)
 
-The new revision uses an ESP32-S3-WROOM-1-N8R2. Install **ESP32-S3 firmware** and select **Board 2.0 (ESP32-S3)** under Device → GPIO. RX/TX are 18/17; WiFi/heartbeat/logmode LEDs are 21/38/39. The 0.0.6–1.x preset remains available for older ESP32 boards.
+The new revision uses an ESP32-S3-WROOM-1-N8R2. Install **ESP32-S3 firmware** and select **Board 2.0 (ESP32-S3)** under Device → GPIO. RX/TX are 18/17, and the WiFi/heartbeat/logmode LEDs are 21/38/39. The **Board 0.0.6–1.x (ESP32)** preset applies to the classic ESP32.
 
-Fresh S3 configurations already use these defaults. OneWire defaults to GPIO15; channel 2 has no GPIO assigned. Sensors remain disabled by default. Keep GPIO19/20 free for native USB. The GPIO preset only changes communication/LED pins and disables the oil meter GPIOs; check existing sensor and Ethernet settings separately and restart afterwards.
+Fresh S3 configurations already use these defaults. OneWire defaults to GPIO15. Channel 2 has no GPIO assigned. Sensors remain disabled by default. Keep GPIO19/20 free for native USB.
 
-W5500 extension: SCLK 12, MOSI 11, MISO 13, CS 10, INT 14, RST 16; no level shifter enable. Fresh S3 configurations use these defaults with Ethernet disabled.
+The preset and fresh S3 configurations assign SCLK 12, MOSI 11, MISO 13, CS 10, INT 14 and RST 16 to the W5500 extension. On board 2.0, GPIO16 drives reset directly. Enable Ethernet under **Network → Ethernet (W5500)** if needed and restart after changing GPIO settings.
 
-Pin assignments follow the [v2.0 software requirements](https://github.com/the78mole/km271-wifi/blob/148b85529cf4247615d486f39032ff758c389e69/KM217-WiFi/req/05_software_requirements.sdoc) and [Ethernet requirements](https://github.com/the78mole/km271-wifi/blob/148b85529cf4247615d486f39032ff758c389e69/EXTENSIONS/ETH_W5500/req/05_software_requirements.sdoc). Older hardware repository documents still contain classic ESP32 pin assignments.
+The pin assignment follows the [board 2.0 schematic](https://github.com/the78mole/km271-wifi/blob/v1.0.13/KM217-WiFi/KM217-WiFi.kicad_sch).
 
 ![KM217_mod](KM271-WiFi.png)
 
@@ -84,6 +84,7 @@ These pins apply to classic ESP32 boards, not v2.0 (ESP32-S3); see [KM271-WiFi v
 | INT    |  14           | J7.8     |
 | RST    |  13           | J7.6     |
 
+If the PCA9306 is fitted, enable the level shifter with GPIO EN 12. For board 0.1.0 without a PCA9306, the board maker documents a reset bridge. [W5500 guide from the board maker](https://github.com/the78mole/km271-wifi/tree/main/EXTENSIONS/ETH_W5500).
 
 Example for generic ESP32-Mini (choose other pins if they conflict with the configured serial RX/TX or another peripheral)
 
@@ -169,7 +170,9 @@ There is no need to configure the sensor in the software. The logamatic itself w
 
 ## GPIO presets
 
-Presets are not hardware detection; select firmware that matches the ESP chip. Selecting a preset disables the oil meter GPIOs. Check existing sensor and Ethernet assignments separately.
+Under **Device → GPIO**, select the preset that matches your board and ESP chip, then click **Apply pin assignment**. Applying a preset disables the oil meter GPIOs. It preserves Ethernet activation, network settings and sensor GPIOs.
+
+**Board 0.0.6–1.x (ESP32)** and **Board 2.0 (ESP32-S3)** assign the W5500 pins. **Board 0.0.5** predates the J7 header for the Ethernet extension. **Generic ESP32** is a wiring example for a classic ESP32 with GPIOs 16 and 17 available and an external LED on GPIO 21. These last two presets preserve any custom Ethernet pins. [Board 0.0.5 schematic](https://github.com/the78mole/km271-wifi/blob/0.0.5/KM217-WiFi/KM217-WiFi.kicad_sch), [ESP32-DevKitC documentation](https://docs.espressif.com/projects/esp-dev-kits/en/latest/esp32/esp32-devkitc/user_guide.html).
 
 | Preset | RX | TX | Wi-Fi LED | Heartbeat LED | Logmode LED |
 | --- | ---: | ---: | ---: | ---: | ---: |

@@ -198,4 +198,5 @@ void configCyclic();
 void configSaveToFile();
 void configLoadFromFile();
 void configInitValue();
+bool configApplyGpioPreset(unsigned long preset);
 void configGPIO();

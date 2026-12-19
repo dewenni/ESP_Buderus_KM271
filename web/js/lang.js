@@ -2,7 +2,12 @@
 // localization texts
 // --------------------------------------
 const user_translations = {
-  board_v2_hint: {de: "Board v2.0 benötigt ESP32-S3-Firmware. OneWire: GPIO15; GPIO19/20 für USB freihalten. Das GPIO-Preset setzt RX/TX und Status-LEDs; Sensoren und Ethernet separat prüfen. Nach GPIO-Änderungen neu starten.", en: "Board v2.0 requires ESP32-S3 firmware. OneWire: GPIO15; keep GPIO19/20 free for USB. The GPIO preset sets RX/TX and status LEDs; check sensors and Ethernet separately. Restart after GPIO changes."},
+  board_v2_hint: {de: "Board v2.0 benötigt ESP32-S3-Firmware. OneWire liegt auf GPIO 15. GPIO 19/20 für USB freihalten.", en: "Board v2.0 requires ESP32-S3 firmware. OneWire uses GPIO 15. Keep GPIO 19/20 free for USB."},
+  gpio_open: {"de": "GPIO-Zuweisung öffnen", "en": "Open GPIO assignment"},
+  gpio_preset: {"de": "Platinen-Preset", "en": "Board preset"},
+  gpio_apply: {"de": "Belegung übernehmen", "en": "Apply pin assignment"},
+  info_gpios: {de: "GPIO-Zuweisung für KM271, W5500, Status-LEDs und Ölzähler. Die Werte müssen zur tatsächlichen Verdrahtung passen.", en: "GPIO assignment for the KM271, W5500, status LEDs and oil meter. The values must match the actual wiring."},
+  gpio_preset_note: {de: "Die Presets ab Board 0.0.6 belegen auch die W5500-GPIOs. Ethernet bei Bedarf unter Netzwerk aktivieren. Nach GPIO-Änderungen neu starten.", en: "Presets for board 0.0.6 and later also assign the W5500 pins. Enable Ethernet under Network if needed. Restart after changing GPIO settings."},
   equipment_values: { de: "Betriebswerte", en: "Operating values" },
   equipment_timer: { de: "Timer", en: "Timers" },
   equipment_diagnosis: { de: "Diagnose", en: "Diagnostics" },
@@ -57,7 +62,7 @@ const user_translations = {
   help_setup_title: {"de": "Ersteinrichtung und Einstellungen", "en": "Initial setup and settings"},
   help_setup_network: {"de": "Im Setup-Mode mit dem WLAN ESP-Buderus-km271 verbinden und http://192.168.4.1 öffnen. Unter Einstellungen → Netzwerk WLAN oder Ethernet konfigurieren. Nach der Verbindung die im Router vergebene beziehungsweise selbst eingestellte Adresse verwenden.", "en": "In Setup Mode, connect to Wi-Fi ESP-Buderus-km271 and open http://192.168.4.1. Configure Wi-Fi or Ethernet under Settings → Network. Once connected, use the address assigned by the router or configured on the device."},
   help_wifi: {"de": "Die WLAN-Suche übernimmt die SSID; versteckte WLAN-Namen bleiben manuell eingebbar. Eine BSSID ist optional und legt einen bestimmten Access Point fest. Leer lassen für die automatische Auswahl. Eine feste IP muss frei und im Router reserviert oder vom DHCP-Vergabebereich ausgeschlossen sein.", "en": "Wi-Fi search fills in the SSID; hidden network names can still be entered manually. An optional BSSID selects a specific access point. Leave it empty for automatic selection. A static IP must be unused and reserved in the router or excluded from its DHCP range."},
-  help_setup_device: {"de": "Unter Einstellungen → Gerät die tatsächlich vorhandenen Heizkreise, Warmwasser, Solar und Alarmmeldungen auswählen. Danach das passende Board-Preset und die tatsächlichen RX-/TX-GPIO prüfen. Bei Verwendung von W5500 dessen separate Pin-Einstellungen ebenfalls prüfen. Nach Änderungen an Anschluss oder GPIO den ESP neu starten.", "en": "Under Settings → Device, select the heating circuits, hot water, solar and alarm messages actually available. Then verify the board preset and actual RX/TX GPIOs. For W5500, check its separate pin settings as well. Restart the ESP after wiring or GPIO changes."},
+  help_setup_device: {"de": "Unter Einstellungen → Gerät die tatsächlich vorhandenen Heizkreise, Warmwasser, Solar und Alarmmeldungen auswählen. Danach unter GPIO das passende Platinen-Preset wählen, mit Belegung übernehmen anwenden und die Pins mit der Verdrahtung abgleichen. Nach Änderungen an Anschluss oder GPIO den ESP neu starten.", "en": "Under Settings → Device, select the heating circuits, hot water, solar and alarm messages actually available. Then select the matching board preset under GPIO, click Apply pin assignment and verify the pins against the wiring. Restart the ESP after wiring or GPIO changes."},
   help_setup_time: {"de": "Unter Allgemein Sprache, NTP-Server und Zeitzone prüfen. Gerätezeit und Datum/Uhrzeit der Logamatic sind zu unterscheiden; die Einstellung der Logamatic-Zeit befindet sich ebenfalls unter Allgemein.", "en": "Check language, NTP server and time zone under General. ESP time and Logamatic date/time are separate; the Logamatic time controls are also under General."},
   help_wiring_intro: {"de": "Zuerst die Hardware unterscheiden: Ein KM271-WiFi-Board steckt direkt an der Logamatic und enthält die passende Schnittstelle. Beim originalen KM271 mit RS232-Anschluss wird ein geeigneter RS232/TTL-Wandler benötigt.", "en": "First identify the hardware: a KM271-WiFi board plugs directly into the Logamatic and includes its interface. An original KM271 with an RS232 connector requires a suitable RS232/TTL converter."},
   help_wiring_ttl: {"de": "Auf der ESP-Seite muss dessen TX-Ausgang zum TTL-Eingang des Wandlers führen; dessen TTL-Ausgang führt zum RX-Eingang des ESP. GND verbinden. Die Wandlerbeschriftung ist nicht bei allen Modulen gleich: Signalrichtung anhand der jeweiligen Dokumentation prüfen, nicht allein nach gleichen oder gekreuzten Buchstaben verdrahten.", "en": "On the ESP side, its TX output must feed the converter’s TTL input; the converter’s TTL output feeds the ESP RX input. Connect GND. Converter labels differ between modules: check signal direction in the relevant documentation rather than relying only on matching or crossed labels."},
@@ -571,16 +576,12 @@ const user_translations = {
     en: "Ethernet: wiring and level shifter",
   },
   eth_lvl_shift_bridge: {
-    de: "Bei Boards ohne PCA9306 muss die Brücke R67 bestückt sein. Die Option bleibt dann ausgeschaltet.",
-    en: "On boards without a PCA9306, bridge R67 must be populated. Leave this option off for these boards.",
+    de: "Beim klassischen Board 0.1.0 ohne PCA9306 benötigt der W5500 die vom Hersteller dokumentierte Reset-Brücke. Bei überbrücktem Reset bleibt die Option ausgeschaltet.",
+    en: "On classic board 0.1.0 without a PCA9306, the W5500 requires the reset bridge documented by the board maker. Leave this option off when reset is bridged.",
   },
   eth_lvl_shift_gpio: {
-    de: "GPIO EN bei KM271-WiFi-Boards: vor V2.0 = GPIO 12; ab V2.0 = GPIO 2.",
-    en: "GPIO EN on KM271-WiFi boards: before V2.0 = GPIO 12; V2.0 and later = GPIO 2.",
-  },
-  eth_wiring_esp32: {
-    de: "Die folgende Anschlusstabelle gilt für das KM271-WiFi-Board mit ESP32.",
-    en: "The following wiring table applies to the KM271-WiFi board with ESP32.",
+    de: "Beim klassischen ESP32 mit bestücktem PCA9306 ist GPIO EN auf GPIO 12. Bei Board 2.0 führt GPIO 16 direkt zum W5500-Reset. Die Option bleibt dort ausgeschaltet.",
+    en: "On classic ESP32 boards with a PCA9306 fitted, GPIO EN is GPIO 12. On board 2.0, GPIO 16 drives W5500 reset directly. Leave this option off on that board.",
   },
   gpio: {
     de: "GPIO-Zuweisung",

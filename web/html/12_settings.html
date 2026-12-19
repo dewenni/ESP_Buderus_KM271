@@ -343,79 +343,8 @@
                 <label for="cfg_eth_hostname" data-i18n="hostname"></label>
                 <input type="text" id="cfg_eth_hostname" name="eth_hostname" />
               </div>
-              <div class="settings-fields">
-<div class="settings-field settings-field--compact">
-<div class="leftright">
-                <label for="cfg_eth_gpio_sck">GPIO CLK</label>
-                <button
-                  id="p12_eth_open_dialog_btn"
-                  type="button"
-                  data-ui-local
-                  aria-haspopup="dialog"
-                  aria-controls="p12_eth_dialog"
-                  aria-labelledby="p12_eth_help_title"
-                  class="i_help"></button>
-              </div>
-<input type="number" id="cfg_eth_gpio_sck" name="eth_gpio_sck" />
-</div>
-              <div class="settings-field settings-field--compact">
-<label for="cfg_eth_gpio_mosi">GPIO MOSI</label>
-<input
-                type="number"
-                id="cfg_eth_gpio_mosi"
-                name="eth_gpio_mosi" />
-</div>
-              <div class="settings-field settings-field--compact">
-<label for="cfg_eth_gpio_miso">GPIO MISO</label>
-<input
-                type="number"
-                id="cfg_eth_gpio_miso"
-                name="eth_gpio_miso" />
-</div>
-              <div class="settings-field settings-field--compact">
-<label for="cfg_eth_gpio_cs">GPIO CS</label>
-<input type="number" id="cfg_eth_gpio_cs" name="eth_gpio_cs" />
-</div>
-              <div class="settings-field settings-field--compact">
-<label for="cfg_eth_gpio_irq">GPIO INT</label>
-<input type="number" id="cfg_eth_gpio_irq" name="eth_gpio_irq" />
-</div>
-              <div class="settings-field settings-field--compact">
-<label for="cfg_eth_gpio_rst">GPIO RST</label>
-<input type="number" id="cfg_eth_gpio_rst" name="eth_gpio_rst" />
-</div>
-</div>
+              <button type="button" class="outline" data-ui-local id="p12_gpio_open" data-i18n="gpio_open"></button>
               <div class="section-header">
-                <div class="leftright">
-                  <label for="cfg_eth_lvl_shift_en" data-i18n="eth_lvl_shift"></label>
-                  <button
-                    id="p12_eth_lvl_shift_info"
-                    type="button"
-                    class="i_help"
-                    data-ui-local
-                    aria-haspopup="dialog"
-                    aria-controls="p12_eth_dialog"
-                    aria-labelledby="p12_eth_help_title p12_eth_lvl_shift_heading"></button>
-                </div>
-                <div class="switch-container">
-                  <input
-                    name="eth_lvl_shift_en"
-                    type="checkbox"
-                    role="switch"
-                    hideOpt="ETH_LVL_SHIFT"
-                    id="cfg_eth_lvl_shift_en" />
-                </div>
-              </div>
-              <div class="ETH_LVL_SHIFT settings-fields">
-                <div class="settings-field settings-field--compact">
-                  <label for="cfg_eth_gpio_lvl_shift">GPIO EN</label>
-                  <input
-                    type="number"
-                    id="cfg_eth_gpio_lvl_shift"
-                    name="eth_gpio_lvl_shift" />
-                </div>
-              </div>
-<div class="section-header">
                 <label for="man_ip_enable" data-i18n="static_ip"></label>
                 <div class="switch-container">
                   <input
@@ -796,20 +725,28 @@
 </div>
 </details>
 <hr />
-<details name="settings-device">
+<details name="settings-device" id="p12_gpio_section">
               <summary data-i18n="gpio"></summary>
               <br />
-              <select id="p12_boards" name="boards">
-                <option
-                  selected
-                  disabled
-                  value=""
-                  data-i18n="select_template"></option>
-                <option value="1">generic ESP32</option>
-                <option value="2">Board 0.0.5</option>
-                <option value="3">Board 0.0.6–1.x</option>
-                <option value="4">Board 2.0 (ESP32-S3)</option>
-              </select>
+              <div class="info-box">
+                <div class="info-icon" aria-hidden="true">&#9432;</div>
+                <div class="info-text" data-i18n="info_gpios"></div>
+              </div>
+              <br />
+              <div class="settings-fields">
+                <div class="settings-field">
+                  <label for="p12_gpio_preset" data-i18n="gpio_preset"></label>
+                  <select id="p12_gpio_preset" data-ui-local>
+                    <option selected disabled value="" data-i18n="select_template"></option>
+                    <option value="1">generic ESP32</option>
+                    <option value="2">Board 0.0.5</option>
+                    <option value="3">Board 0.0.6–1.x (ESP32)</option>
+                    <option value="4">Board 2.0 (ESP32-S3)</option>
+                  </select>
+                </div>
+                <button type="button" id="p12_gpio_apply" data-ui-local data-i18n="gpio_apply" disabled></button>
+              </div>
+              <p class="muted" data-i18n="gpio_preset_note"></p>
               <div class="settings-fields">
 <div class="settings-field settings-field--compact">
 <div class="leftright">
@@ -880,6 +817,73 @@
                 placeholder="-1 to disable" />
 </div>
 </div>
+              <h3>Ethernet (W5500)</h3>
+              <div class="settings-fields">
+                <div class="settings-field settings-field--compact">
+                  <div class="leftright">
+                    <label for="cfg_eth_gpio_sck">GPIO CLK</label>
+                    <button
+                      id="p12_eth_open_dialog_btn"
+                      type="button"
+                      data-ui-local
+                      aria-haspopup="dialog"
+                      aria-controls="p12_eth_dialog"
+                      aria-labelledby="p12_eth_help_title"
+                      class="i_help"></button>
+                  </div>
+                  <input type="number" id="cfg_eth_gpio_sck" name="eth_gpio_sck" />
+                </div>
+                <div class="settings-field settings-field--compact">
+                  <label for="cfg_eth_gpio_mosi">GPIO MOSI</label>
+                  <input type="number" id="cfg_eth_gpio_mosi" name="eth_gpio_mosi" />
+                </div>
+                <div class="settings-field settings-field--compact">
+                  <label for="cfg_eth_gpio_miso">GPIO MISO</label>
+                  <input type="number" id="cfg_eth_gpio_miso" name="eth_gpio_miso" />
+                </div>
+                <div class="settings-field settings-field--compact">
+                  <label for="cfg_eth_gpio_cs">GPIO CS</label>
+                  <input type="number" id="cfg_eth_gpio_cs" name="eth_gpio_cs" />
+                </div>
+                <div class="settings-field settings-field--compact">
+                  <label for="cfg_eth_gpio_irq">GPIO INT</label>
+                  <input type="number" id="cfg_eth_gpio_irq" name="eth_gpio_irq" />
+                </div>
+                <div class="settings-field settings-field--compact">
+                  <label for="cfg_eth_gpio_rst">GPIO RST</label>
+                  <input type="number" id="cfg_eth_gpio_rst" name="eth_gpio_rst" />
+                </div>
+              </div>
+              <div class="section-header">
+                <div class="leftright">
+                  <label for="cfg_eth_lvl_shift_en" data-i18n="eth_lvl_shift"></label>
+                  <button
+                    id="p12_eth_lvl_shift_info"
+                    type="button"
+                    class="i_help"
+                    data-ui-local
+                    aria-haspopup="dialog"
+                    aria-controls="p12_eth_dialog"
+                    aria-labelledby="p12_eth_help_title p12_eth_lvl_shift_heading"></button>
+                </div>
+                <div class="switch-container">
+                  <input
+                    name="eth_lvl_shift_en"
+                    type="checkbox"
+                    role="switch"
+                    hideOpt="ETH_LVL_SHIFT"
+                    id="cfg_eth_lvl_shift_en" />
+                </div>
+              </div>
+              <div class="ETH_LVL_SHIFT settings-fields">
+                <div class="settings-field settings-field--compact">
+                  <label for="cfg_eth_gpio_lvl_shift">GPIO EN</label>
+                  <input
+                    type="number"
+                    id="cfg_eth_gpio_lvl_shift"
+                    name="eth_gpio_lvl_shift" />
+                </div>
+              </div>
 </details>
         </section>
         <section id="p12_settings_maintenance" class="settings-panel" data-settings-group="maintenance" data-settings-label="settings_maintenance">
@@ -967,58 +971,69 @@
                 <p data-i18n="eth_lvl_shift_info"></p>
                 <p data-i18n="eth_lvl_shift_bridge"></p>
                 <p data-i18n="eth_lvl_shift_gpio"></p>
-                <p data-i18n="eth_wiring_esp32"></p>
                 <table>
-                  <tbody>
+                  <thead>
                     <tr>
                       <th>W5500</th>
-                      <th>Km271 PIN</th>
-                      <th>Km271 GPIO</th>
+                      <th>J7</th>
+                      <th>GPIO ESP32</th>
+                      <th>GPIO ESP32-S3</th>
                     </tr>
+                  </thead>
+                  <tbody>
                     <tr>
                       <td>3.3V</td>
                       <td>J7.2</td>
-                      <td>--</td>
+                      <td>—</td>
+                      <td>—</td>
                     </tr>
                     <tr>
                       <td>GND</td>
                       <td>J7.10</td>
-                      <td>--</td>
+                      <td>—</td>
+                      <td>—</td>
                     </tr>
                     <tr>
                       <td>CLK</td>
                       <td>J7.9</td>
                       <td>18</td>
+                      <td>12</td>
                     </tr>
                     <tr>
                       <td>MOSI</td>
                       <td>J7.7</td>
                       <td>23</td>
+                      <td>11</td>
                     </tr>
                     <tr>
                       <td>MISO</td>
                       <td>J7.5</td>
                       <td>19</td>
+                      <td>13</td>
                     </tr>
                     <tr>
                       <td>CS</td>
                       <td>J7.3</td>
                       <td>15</td>
+                      <td>10</td>
                     </tr>
                     <tr>
                       <td>INT</td>
                       <td>J7.8</td>
+                      <td>14</td>
                       <td>14</td>
                     </tr>
                     <tr>
                       <td>RST</td>
                       <td>J7.6</td>
                       <td>13</td>
+                      <td>16</td>
                     </tr>
                     <tr>
                       <td>EN (Level-Shifter)</td>
-                      <td>--</td>
+                      <td>—</td>
                       <td>12</td>
+                      <td>—</td>
                     </tr>
                   </tbody>
                 </table>
@@ -1056,8 +1071,8 @@
                     <tr><td>LED Heartbeat</td><td>22</td><td>38</td></tr>
                     <tr><td>LED Logmode</td><td>23 / 17</td><td>39</td></tr>
                     <tr><td>LED RED</td><td>25</td><td>40</td></tr>
-                    <tr><td>SW1</td><td>27</td><td>41</td></tr>
-                    <tr><td>SW2</td><td>26</td><td>42</td></tr>
+                    <tr><td>SW1</td><td>27</td><td>42</td></tr>
+                    <tr><td>SW2</td><td>26</td><td>41</td></tr>
                   </tbody>
                 </table>
                 <div class="dash-footer">

@@ -171,51 +171,51 @@ void checkGPIO() {
   if (config.eth.gpio_cs == 0) {
     config.eth.gpio_cs = -1;
     invalidETH = true;
-  } else if (isDuplicate(config.eth.gpio_cs)) {
+  } else if (config.eth.enable && isDuplicate(config.eth.gpio_cs)) {
     ESP_LOGE(TAG, "GPIO %d is used multiple times (eth.gpio_cs)", config.eth.gpio_cs);
   }
 
   if (config.eth.gpio_irq == 0) {
     config.eth.gpio_irq = -1;
     invalidETH = true;
-  } else if (isDuplicate(config.eth.gpio_irq)) {
+  } else if (config.eth.enable && isDuplicate(config.eth.gpio_irq)) {
     ESP_LOGE(TAG, "GPIO %d is used multiple times (eth.gpio_irq)", config.eth.gpio_irq);
   }
 
   if (config.eth.gpio_miso == 0) {
     config.eth.gpio_miso = -1;
     invalidETH = true;
-  } else if (isDuplicate(config.eth.gpio_miso)) {
+  } else if (config.eth.enable && isDuplicate(config.eth.gpio_miso)) {
     ESP_LOGE(TAG, "GPIO %d is used multiple times (eth.gpio_miso)", config.eth.gpio_miso);
   }
 
   if (config.eth.gpio_mosi == 0) {
     config.eth.gpio_mosi = -1;
     invalidETH = true;
-  } else if (isDuplicate(config.eth.gpio_mosi)) {
+  } else if (config.eth.enable && isDuplicate(config.eth.gpio_mosi)) {
     ESP_LOGE(TAG, "GPIO %d is used multiple times (eth.gpio_mosi)", config.eth.gpio_mosi);
   }
 
   if (config.eth.gpio_rst == 0) {
     config.eth.gpio_rst = -1;
     invalidETH = true;
-  } else if (isDuplicate(config.eth.gpio_rst)) {
+  } else if (config.eth.enable && isDuplicate(config.eth.gpio_rst)) {
     ESP_LOGE(TAG, "GPIO %d is used multiple times (eth.gpio_rst)", config.eth.gpio_rst);
   }
 
   if (config.eth.gpio_lvl_shift == 0) {
     config.eth.gpio_lvl_shift = -1;
-    if (config.eth.lvl_shift_en) {
+    if (config.eth.enable && config.eth.lvl_shift_en) {
       ESP_LOGE(TAG, "invalid GPIO settings for ETH level shifter");
     }
-  } else if (config.eth.lvl_shift_en && isDuplicate(config.eth.gpio_lvl_shift)) {
+  } else if (config.eth.enable && config.eth.lvl_shift_en && isDuplicate(config.eth.gpio_lvl_shift)) {
     ESP_LOGE(TAG, "GPIO %d is used multiple times (eth.gpio_lvl_shift)", config.eth.gpio_lvl_shift);
   }
 
   if (config.eth.gpio_sck == 0) {
     config.eth.gpio_sck = -1;
     invalidETH = true;
-  } else if (isDuplicate(config.eth.gpio_sck)) {
+  } else if (config.eth.enable && isDuplicate(config.eth.gpio_sck)) {
     ESP_LOGE(TAG, "GPIO %d is used multiple times (eth.gpio_sck)", config.eth.gpio_sck);
   }
 
@@ -224,16 +224,16 @@ void checkGPIO() {
     if (config.sensor.ch1_enable) {
       ESP_LOGE(TAG, "invalid GPIO settings for Sensor 1");
     }
-  } else if (isDuplicate(config.sensor.ch1_gpio)) {
+  } else if (config.sensor.ch1_enable && isDuplicate(config.sensor.ch1_gpio)) {
     ESP_LOGE(TAG, "GPIO %d is used multiple times (Sensor 1)", config.sensor.ch1_gpio);
   }
 
   if (config.sensor.ch2_gpio == 0) {
     config.sensor.ch2_gpio = -1;
-    if (config.sensor.ch1_enable) {
+    if (config.sensor.ch2_enable) {
       ESP_LOGE(TAG, "invalid GPIO settings for Sensor 2");
     }
-  } else if (isDuplicate(config.sensor.ch2_gpio)) {
+  } else if (config.sensor.ch2_enable && isDuplicate(config.sensor.ch2_gpio)) {
     ESP_LOGE(TAG, "GPIO %d is used multiple times (Sensor 2)", config.sensor.ch2_gpio);
   }
 
@@ -302,6 +302,59 @@ void configGPIO() {
   }
 }
 
+// Preset numbers correspond to the board options in the WebUI.
+bool configApplyGpioPreset(unsigned long preset) {
+  switch (preset) {
+  case 1: // generic ESP32
+    config.gpio.km271_RX = 16;
+    config.gpio.km271_TX = 17;
+    config.gpio.led_heartbeat = -1;
+    config.gpio.led_logmode = -1;
+    break;
+
+  case 2: // KM271-WiFi v0.0.5
+  case 3: // KM271-WiFi v0.0.6 through v1.x
+    config.gpio.km271_RX = 4;
+    config.gpio.km271_TX = 2;
+    config.gpio.led_heartbeat = 22;
+    config.gpio.led_logmode = preset == 2 ? 23 : 17;
+    if (preset == 3) {
+      config.eth.gpio_sck = 18;
+      config.eth.gpio_mosi = 23;
+      config.eth.gpio_miso = 19;
+      config.eth.gpio_cs = 15;
+      config.eth.gpio_irq = 14;
+      config.eth.gpio_rst = 13;
+      config.eth.gpio_lvl_shift = 12;
+      // The switch depends on whether the board has the optional PCA9306.
+    }
+    break;
+
+  case 4: // KM271-WiFi v2.0 (ESP32-S3)
+    config.gpio.km271_RX = 18;
+    config.gpio.km271_TX = 17;
+    config.gpio.led_heartbeat = 38;
+    config.gpio.led_logmode = 39;
+    config.eth.gpio_sck = 12;
+    config.eth.gpio_mosi = 11;
+    config.eth.gpio_miso = 13;
+    config.eth.gpio_cs = 10;
+    config.eth.gpio_irq = 14;
+    config.eth.gpio_rst = 16;
+    config.eth.gpio_lvl_shift = -1;
+    config.eth.lvl_shift_en = false;
+    break;
+
+  default:
+    return false;
+  }
+
+  config.gpio.led_wifi = 21;
+  config.gpio.led_oilcounter = -1;
+  config.gpio.trigger_oilcounter = -1;
+  return true;
+}
+
 /**
  * *******************************************************************
  * @brief   intitial configuration values
@@ -322,18 +375,7 @@ void configInitValue() {
   memset(&config.gpio, -1, sizeof(config.gpio));
 #if CONFIG_IDF_TARGET_ESP32S3
   // KM271-WiFi v2.0 defaults for a fresh configuration only.
-  config.gpio.km271_RX = 18;
-  config.gpio.km271_TX = 17;
-  config.gpio.led_wifi = 21;
-  config.gpio.led_heartbeat = 38;
-  config.gpio.led_logmode = 39;
-  config.eth.gpio_sck = 12;
-  config.eth.gpio_mosi = 11;
-  config.eth.gpio_miso = 13;
-  config.eth.gpio_cs = 10;
-  config.eth.gpio_irq = 14;
-  config.eth.gpio_rst = 16;
-  config.eth.gpio_lvl_shift = -1;
+  configApplyGpioPreset(4);
 #endif
 }
 
