@@ -1,0 +1,48 @@
+<!--SECTION-START-->
+<div id="tab15" class="tab-content information-page">
+  <article class="operating-history">
+    <header class="history-header">
+      <div>
+        <h1 data-i18n="history_title"></h1>
+        <div class="history-subtitle" data-i18n="history_subtitle"></div>
+      </div>
+      <label class="history-period" for="history_range"><span data-i18n="history_period"></span>
+        <select id="history_range" data-ui-local>
+          <option value="21600" data-i18n="history_6h"></option>
+          <option value="3600" data-i18n="history_1h"></option>
+        </select>
+      </label>
+    </header>
+    <div id="history_series" class="selection" role="group" aria-labelledby="history_temperature_label"></div>
+    <div class="plot-head">
+      <span id="history_temperature_label" data-i18n="history_temperatures"></span>
+      <span><span class="line-key" data-i18n="chart_actual"></span><span class="line-key target" data-i18n="chart_target"></span></span>
+      <span id="history_outside_axis" data-i18n="history_outside_axis" hidden></span>
+    </div>
+    <div class="temperature">
+      <div id="history_readings" class="readings"></div>
+      <div class="temp-plot">
+        <div id="history_plot" class="chart-cursor" tabindex="0" role="group" aria-labelledby="history_temperature_label" aria-describedby="history_cursor_help"></div>
+      </div>
+    </div>
+    <div class="state-head">
+      <span data-i18n="history_activity"></span>
+      <div class="keys">
+        <span><i class="key burner"></i><span data-i18n="history_burner_on"></span></span>
+        <span><i class="key"></i><span data-i18n="history_pump_on"></span></span>
+        <span><i class="key off"></i><span data-i18n="chart_off"></span></span>
+        <span><i class="key unknown"></i><span data-i18n="history_unknown"></span></span>
+      </div>
+      <label><input id="history_highlight" type="checkbox" data-ui-local><span data-i18n="history_highlight"></span></label>
+    </div>
+    <div id="history_states" class="states"><svg id="history_bands" class="burner-overlay" aria-hidden="true" hidden></svg></div>
+    <div id="history_timeline" class="timeline"></div>
+    <footer>
+      <span><output id="history_time" for="history_range"></output> · <span data-i18n="history_sample"></span></span>
+      <span id="history_status" class="history-status" role="status"></span>
+    </footer>
+    <span id="history_circulation_off" hidden></span>
+    <span id="history_cursor_help" hidden data-i18n="history_cursor_help"></span>
+  </article>
+</div>
+<!--SECTION-END-->

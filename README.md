@@ -226,6 +226,9 @@ Hover over the chart to inspect values. Thin, faded bridges indicate missing dat
 
 <img src="Doc/weubui_traces.png" alt="WebUI" width="750">
 
+The separate **History** page provides up to **six hours** of one-minute history. Select temperature groups in the shared chart and compare them with the burner, hot-water priority, charging, circulation and heating-circuit pump tracks below. Hover over the graph, tap it or use the arrow keys to inspect readings at a selected time. Unknown states appear as dashed intervals.
+
+The ESP records history in RAM even with the browser closed. A restart clears the history.
 
 <a id="heating-circuits-hot-water-solar-and-burner"></a>
 

@@ -29,7 +29,7 @@ static char tmpMessage[300] = {'\0'};
 static bool alarmForceUpdate = true;
 static bool timerForceUpdate = true;
 static bool refreshRequest = false;
-static uint8_t chartSnapshotValid = 0;
+static uint16_t chartSnapshotValid = 0;
 static bool km271RefreshActiveOld = false;
 static int UpdateCntSlow = 0;
 static int UpdateCntRefresh = 0;
@@ -508,6 +508,7 @@ void generateKm271ConfigJSON() {
     webUI.addJson(kmCfgJsonDoc, "p02_ww_priority", pkmConfigNum->ww_priority);
     webUI.addJson(kmCfgJsonDoc, "p02_ww_circ", pkmConfigNum->ww_circulation);
     webUI.addJson(kmCfgJsonDoc, "p05_hw_circ", webUIConfigText(KM_CFG_ARRAY::CIRC_INTERVAL[config.lang][constrain(pkmConfigNum->ww_circulation, 0, 7)]));
+    webUI.addJson(kmCfgJsonDoc, "history_circulation_off", pkmConfigStr->ww_circulation[0] != '\0' && pkmConfigNum->ww_circulation == 0);
   }
 
   // general config values
@@ -577,7 +578,7 @@ void updateKm271StatusElements(bool forceUpdate) {
 
   webUI.initJsonBuffer(jsonDoc);
 
-  const uint8_t chartValid = km271ChartValidity();
+  const uint16_t chartValid = km271ChartValidity();
   const bool forceSnapshot = forceUpdate || (chartValid & ~chartSnapshotValid);
 
   // heating circuit 1 values

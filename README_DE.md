@@ -227,6 +227,10 @@ Beim Überfahren des Charts mit der Maus lassen sich Werte ablesen. Dünne, blas
 
 <img src="Doc/weubui_traces.png" alt="WebUI" width="750">
 
+Die separate Seite **Verlauf** bietet bis zu **sechs Stunden** im Minutenraster. Im gemeinsamen Diagramm lassen sich Temperaturgruppen auswählen und mit den Spuren für Brenner, Warmwasservorrang, Lade- und Zirkulationspumpe sowie die Heizkreispumpen vergleichen. Bewege den Mauszeiger, tippe auf das Diagramm oder verwende die Pfeiltasten, um Werte zu einem Zeitpunkt abzulesen. Unbekannte Zustände erscheinen als gestrichelte Abschnitte.
+
+Der ESP zeichnet auch bei geschlossenem Browser im RAM auf. Ein Neustart löscht die Historie.
+
 <a id="heizkreise-warmwasser-solar-und-brenner"></a>
 
 ## Anlagenseiten

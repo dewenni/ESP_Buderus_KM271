@@ -377,7 +377,7 @@ const char *km271WriteTimers(uint8_t circuit, uint32_t session, uint32_t revisio
                            uint32_t request, const Km271Timers::Change &change);
 bool km271GetLogMode();
 // Bits: boiler, WW, solar, HC1, HC2, outside, burner, HC1 WW priority.
-uint8_t km271ChartValidity();
+uint16_t km271ChartValidity();
 unsigned long km271GetTxBytes();
 unsigned long km271GetRxBytes();
 // true only if a valid current time was queued.
