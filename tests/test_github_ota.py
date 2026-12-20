@@ -25,7 +25,7 @@ class GithubReleaseOTA {
 public:
   GithubReleaseOTA(const char *, const char *) {}
   void setProgressCallback(void (*)(int)) {}
-  GithubRelease getLatestRelease() { return response; }
+  GithubRelease getLatestReleaseMetadata() { return response; }
   int flashFirmware(GithubRelease, const char *) { return 0; }
   void freeRelease(GithubRelease &) {}
 };

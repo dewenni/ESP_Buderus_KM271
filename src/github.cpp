@@ -3,11 +3,8 @@
 #include <github.h>
 #include <message.h>
 
-// NOTE: GithubReleaseOTA is used without setCa(), so the download is encrypted
-// but the server certificate is NOT verified, and the image itself is
-// unsigned. Anyone able to spoof DNS or MITM the device's egress can serve
-// arbitrary firmware here. Treat this button as trusted-network-only.
-// Older releases are labelled explicitly in the Tools page before installation.
+// Set a CA on Arduino-ESP32 3 to verify GitHub. Arduino-ESP32 4 uses its CA bundle.
+// Firmware images are unsigned. The Tools page identifies older releases.
 #define GITHUB_OWNER "dewenni"
 #define GITHUB_REPO "ESP_Buderus_KM271"
 
@@ -25,7 +22,7 @@ bool ghGetLatestRelease(GithubRelease *release, GithubReleaseInfo *info) {
   *info = {};
 
   // Get the latest release from GitHub
-  *release = ota.getLatestRelease();
+  *release = ota.getLatestReleaseMetadata();
 
   // Überprüfe, ob das Release erfolgreich abgerufen wurde
   if (release->tag_name == nullptr || release->html_url == nullptr) {
