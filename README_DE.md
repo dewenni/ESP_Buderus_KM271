@@ -231,6 +231,8 @@ Die separate Seite **Verlauf** bietet bis zu **sechs Stunden** im Minutenraster.
 
 Der ESP zeichnet auch bei geschlossenem Browser im RAM auf. Ein Neustart löscht die Historie.
 
+<img src="Doc/webui_verlauf.png" alt="Sechs-Stunden-Betriebsverlauf mit Temperaturkurven und Betriebszuständen" width="750">
+
 <a id="heizkreise-warmwasser-solar-und-brenner"></a>
 
 ## Anlagenseiten

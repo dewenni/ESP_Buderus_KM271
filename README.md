@@ -230,6 +230,8 @@ The separate **History** page provides up to **six hours** of one-minute history
 
 The ESP records history in RAM even with the browser closed. A restart clears the history.
 
+<img src="Doc/webui_history.png" alt="Six-hour operating history with temperature curves and device activity" width="750">
+
 <a id="heating-circuits-hot-water-solar-and-burner"></a>
 
 ## Equipment pages
