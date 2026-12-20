@@ -1,5 +1,7 @@
 #include <message.h>
 #include <sensor.h>
+#include <driver/gpio.h>
+#include <esp_idf_version.h>
 
 /* D E C L A R A T I O N S ****************************************************/
 s_sensor sensor; // global Sensor Informations
@@ -9,6 +11,16 @@ Mycila::DS18 sensor2;
 
 #define REFRESH_TIME 10000
 static muTimer readTimer = muTimer(); // timer to refresh values
+
+static void beginSensor(Mycila::DS18 &device, int8_t pin) {
+#if ESP_IDF_VERSION_MAJOR >= 6
+  // MycilaDS18 5.3.0 relies on the application to set open-drain on IDF 6.
+  // Configure the pin before begin(), which already searches the OneWire bus.
+  if (GPIO_IS_VALID_OUTPUT_GPIO(pin) && gpio_od_enable(static_cast<gpio_num_t>(pin)) != ESP_OK)
+    return;
+#endif
+  device.begin(pin);
+}
 
 /**
  * *******************************************************************
@@ -30,7 +42,7 @@ const char *addSensorTopic(const char *suffix) {
  * *******************************************************************/
 void setupSensor(void) {
   if (config.sensor.ch1_enable) {
-    sensor1.begin(config.sensor.ch1_gpio);
+    beginSensor(sensor1, config.sensor.ch1_gpio);
 
     sensor1.listen([](float temperature, bool changed) {
       sensor.ch1_temp = temperature;
@@ -40,7 +52,7 @@ void setupSensor(void) {
     });
   }
   if (config.sensor.ch2_enable) {
-    sensor2.begin(config.sensor.ch2_gpio);
+    beginSensor(sensor2, config.sensor.ch2_gpio);
     sensor2.listen([](float temperature, bool changed) {
       sensor.ch2_temp = temperature;
       char topic2[32];

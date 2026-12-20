@@ -15,7 +15,7 @@ class Km271WriteTests(unittest.TestCase):
         source = (ROOT / "src/km271.cpp").read_text()
         # Keep the actual queue, byte receiver, handshake, timeouts and framing.
         # Only the application value decoder below this boundary is replaced.
-        engine, decoder = source.split("void parseInfo(uint8_t *data, int len) {", 1)
+        engine, decoder = source.split("void parseInfo(const uint8_t *data, int len) {", 1)
         self.assertTrue(decoder)
         with tempfile.TemporaryDirectory() as directory:
             temp = Path(directory)
@@ -76,7 +76,7 @@ class Km271WriteTests(unittest.TestCase):
             extra_cases = "\n".join("case " + reg + ":" + source.split("  case " + reg + ":", 1)[1].split("\n  case ", 1)[0]
                                     for reg in ("0x000e", "0x001c", "0x0031", "0x0046", "0x004d", "0x0054", "0x0069", "0x0085"))
             (temp / "receive_config.cpp").write_text(
-                "void parseInfo(uint8_t *data, int len) {\n"
+                "void parseInfo(const uint8_t *data, int len) {\n"
                 "received.emplace_back(data, data + len);\n"
                 "unsigned kmregister = (data[0] << 8) | data[1];\n" +
                 "  for (uint8_t circuit = 0; circuit < 2; ++circuit) {" +

@@ -18,18 +18,18 @@ void sendTxBlock(uint8_t *data, int len);
 static void applyAcknowledgedConfig(const uint8_t data[8]);
 static void updateTimerBlock(uint8_t circuit, uint8_t block, const uint8_t *bytes);
 void handleRxBlock(uint8_t *data, int len, uint8_t bcc);
-void parseInfo(uint8_t *data, int len);
+void parseInfo(const uint8_t *data, int len);
 float decode05cTemp(uint8_t data);
 int8_t decodeNegValue(uint8_t data);
 void decodeTimer(char *timerInfo, unsigned int size, uint8_t dateOnOff, uint8_t time);
 bool decodeErrorMsg(char *errorMsg, unsigned int size, const uint8_t *data, uint8_t language);
 uint8_t getErrorTextIndex(uint8_t errorNr);
 uint8_t limit(uint8_t lower, uint8_t value, uint8_t upper);
-int compareHexValues(const char *filter, uint8_t data[]);
+int compareHexValues(const char *filter, const uint8_t data[]);
 KmSerialStats kmSerialStats = {0, 0, 0, false};
 
 /* V A R I A B L E S ********************************************************/
-s_err_array errMsgText; // Array of error messages
+static constexpr s_err_array errMsgText; // Array of error messages
 
 // This structure contains the complete received status of the KM271 (as far it is parsed by now).
 // It is updated automatically on any changes by this driver and therefore kept up-to-date.
@@ -780,7 +780,7 @@ static void applyAcknowledgedConfig(const uint8_t data[8]) {
  * @param   len:  Blocksize in number of bytes, without protocol data
  * @return  none
  * *******************************************************************/
-void parseInfo(uint8_t *data, int len) {
+void parseInfo(const uint8_t *data, int len) {
 
   char tmpMessage[300] = {'\0'};
 
@@ -2837,7 +2837,7 @@ int hexToInt(char hex[]) { return (int)strtol(hex, NULL, 16); }
  * @param   dataSize size of data
  * @return  comparison result true/false
  * *******************************************************************/
-int compareHexValues(const char *filter, uint8_t data[]) {
+int compareHexValues(const char *filter, const uint8_t data[]) {
   // Kopie filter-Strings, um strtok zu verwenden
   char filterCopy[strlen(filter) + 1];
   strcpy(filterCopy, filter);

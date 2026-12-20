@@ -13,8 +13,39 @@ ESPTelnetBase::ESPTelnetBase() {
 bool ESPTelnetBase::begin(uint16_t port /* = 23 */, bool checkConnection /* = true */) {
   ip = "";
   if (checkConnection) {
-    // connected to WiFi or is ESP in AP mode?
-    if (WiFi.status() != WL_CONNECTED && !_isIPSet(WiFi.softAPIP())) return false;
+    bool isConnected = false;
+    
+    // Check WiFi connection (supported on both ESP32 and ESP8266)
+    if (WiFi.status() == WL_CONNECTED || _isIPSet(WiFi.softAPIP())) {
+      isConnected = true;
+    }
+    
+#if defined(ARDUINO_ARCH_ESP32)
+    // Check Ethernet connection for ESP32 (ETH.h support)
+    // ETH.h defines ETH object when Ethernet is available
+    #ifdef ETH_H
+    if (!isConnected && ETH.linkUp()) {
+      isConnected = true;
+    }
+    #endif
+    
+    // Alternative check using event bits (for advanced ESP32 setups)
+    #ifdef ETH_CONNECTED_BIT
+    if (!isConnected && (WiFiGenericClass::getStatusBits() & ETH_CONNECTED_BIT)) {
+      isConnected = true;
+    }
+    #endif
+#elif defined(ARDUINO_ARCH_ESP8266)
+    // ESP8266 doesn't have native Ethernet support
+    // But users might use SPI-based Ethernet libraries like EthernetENC, W5500, etc.
+    // These typically create a custom client that works with existing WiFi infrastructure
+    // For now, we rely on WiFi checks only for ESP8266
+    // Users with SPI Ethernet modules should disable connection check: begin(port, false)
+#endif
+    
+    if (!isConnected) {
+      return false;
+    }
   }
   server_port = port;
   server = TCPServer(port);
@@ -29,7 +60,9 @@ void ESPTelnetBase::loop() {
   processClientConnection();
   performKeepAliveCheck();
   handleClientInput();
-  yield();
+  // see https://github.com/LennartHennigs/ESPTelnet/issues/73
+  // I removed the yield() call, as it causes context switches
+  // yield(); 
 }
 
 /////////////////////////////////////////////////////////////////
@@ -133,8 +166,35 @@ void ESPTelnetBase::flush() {
   } else {
     onSuccessfullyWrite();
   }
+#elif defined(ARDUINO_ARCH_ESP32)
+  // ESP32 implementation with timeout to ensure data transmission
+  unsigned long startTime = millis();
+  size_t previousAvailable = 0;
+  size_t stableCount = 0;
+  
+  // Wait for data to be transmitted by monitoring available write buffer
+  while (millis() - startTime < static_cast<unsigned long>(this->getKeepAliveInterval())) {
+    size_t currentAvailable = client.availableForWrite();
+    
+    // Check if buffer has been stable (indicating transmission complete)
+    if (currentAvailable == previousAvailable && currentAvailable > 0) {
+      stableCount++;
+      if (stableCount >= 10) { // Buffer stable for 10ms
+        onSuccessfullyWrite();
+        return;
+      }
+    } else {
+      stableCount = 0;
+    }
+    
+    previousAvailable = currentAvailable;
+    delay(1);
+  }
+  
+  // Timeout occurred - data may not have been fully transmitted
+  onFailedWrite();
 #else
-  client.clear();
+  client.flush();
 #endif
 }
 
@@ -179,7 +239,7 @@ void ESPTelnetBase::connectClient(WiFiClient c, bool triggerEvent) {
   ip = client.remoteIP().toString();
   client.setNoDelay(true);
   client.setTimeout(this->getKeepAliveInterval());
-  if (triggerEvent && on_connect != NULL) on_connect(ip);
+  if (triggerEvent && on_connect != nullptr) on_connect(ip);
   emptyClientStream();
   connected = true;
 }
@@ -189,7 +249,7 @@ void ESPTelnetBase::connectClient(WiFiClient c, bool triggerEvent) {
 void ESPTelnetBase::disconnectClient(bool triggerEvent) {
   emptyClientStream();
   client.stop();
-  if (triggerEvent && on_disconnect != NULL) on_disconnect(ip);
+  if (triggerEvent && on_disconnect != nullptr) on_disconnect(ip);
   ip = "";
   connected = false;
 }
@@ -208,7 +268,10 @@ bool ESPTelnetBase::_isIPSet(IPAddress ip) {
 
 /////////////////////////////////////////////////////////////////
 
-void ESPTelnetBase::stop() {
+void ESPTelnetBase::stop(bool disconnectClient) {
+  if (disconnectClient && connected) {
+    this->disconnectClient();
+  }
   server.stop();
 }
 
@@ -297,6 +360,6 @@ void ESPTelnetBase::onInputReceived(CallbackFunction f) {
 
 /////////////////////////////////////////////////////////////////
 
-  TCPClient& ESPTelnetBase::getClient() {
+  const TCPClient& ESPTelnetBase::getClient() const {
     return client;
   }
