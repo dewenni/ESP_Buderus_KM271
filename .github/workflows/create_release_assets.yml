@@ -83,10 +83,24 @@ jobs:
           debug_s3="release/buderus_km271_esp32s3_debug_${RELEASE_TAG}.zip"
           test -s "$debug"
           test -s "$flash"
-          test -s "$ota"
           test -s "$flash_s3"
-          test -s "$ota_s3"
           test -s "$debug_s3"
+          # Both shipped targets support the legacy 1920 KiB OTA slots.
+          slot_bytes=1966080
+          reserve_target=131072
+          for image in "$ota" "$ota_s3"; do
+            test -s "$image"
+            image_bytes=$(wc -c < "$image")
+            reserve=$((slot_bytes - image_bytes))
+            printf '%s: %d bytes, %d bytes of OTA slot remaining\n' "$image" "$image_bytes" "$reserve"
+            if (( reserve < 0 )); then
+              echo "::error file=$image::Firmware exceeds the OTA slot size of $slot_bytes bytes."
+              exit 1
+            fi
+            if (( reserve < reserve_target )); then
+              echo "::warning file=$image::OTA slot reserve is below $reserve_target bytes."
+            fi
+          done
           gh release create "$RELEASE_TAG" "$flash" "$ota" "$debug" "$flash_s3" "$ota_s3" "$debug_s3" \
             --verify-tag \
             --repo "$GITHUB_REPOSITORY" \

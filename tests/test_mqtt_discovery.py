@@ -12,7 +12,7 @@ JSON_INCLUDE = ROOT / '.pio/libdeps/esp32/ArduinoJson/src'
 
 class MqttDiscoveryTests(unittest.TestCase):
     @unittest.skipUnless(shutil.which('c++') and (JSON_INCLUDE / 'ArduinoJson.h').exists(),
-                         'Discovery replay requires C++11 and PlatformIO ArduinoJson dependencies')
+                         'Discovery replay requires C++17 and PlatformIO ArduinoJson dependencies')
     def test_controls_and_sensor_migration(self):
         with tempfile.TemporaryDirectory() as directory:
             temp = Path(directory)
@@ -46,7 +46,7 @@ void mqttPublish(const char *, const char *, bool);
 ''')
             (temp / 'discovery.cpp').write_text((ROOT / 'src/mqttDiscovery.cpp').read_text())
             executable = temp / 'discovery'
-            subprocess.run([shutil.which('c++'), '-std=c++11', '-Wall', '-Wextra',
+            subprocess.run([shutil.which('c++'), '-std=c++17', '-Wall', '-Wextra',
                             '-Wno-unused-function', '-Wno-deprecated-declarations', '-I', str(temp), '-I', str(JSON_INCLUDE),
                             '-I', str(ROOT / 'include'), str(ROOT / 'tests/mqtt_discovery.cpp'),
                             '-o', str(executable)], check=True)

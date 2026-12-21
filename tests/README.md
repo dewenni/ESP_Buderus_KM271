@@ -16,7 +16,7 @@ of asset order.
 
 The MQTT discovery replay compiles the complete production `mqttDiscovery.cpp`
 with the real ArduinoJson headers from `.pio/libdeps/esp32/ArduinoJson/src`.
-It requires a C++11 compiler and installed PlatformIO dependencies; it is skipped
+It requires a C++17 compiler and installed PlatformIO dependencies; it is skipped
 with a reason when either is missing. Run it alone with
 `python3 -B -m unittest discover -s tests -p test_mqtt_discovery.py`.
 Local publication capture checks DE/EN JSON for all eight new controls, command
@@ -70,7 +70,7 @@ host suite includes them when Node.js is available. They do not test flash,
 ESP-IDF panic capture or browser layout. Hardware procedure and ELF archive
 requirements are documented in `Doc/Absturzdiagnose.md`.
 
-KM271 write queue and serial handshake replay (C++11 compiler `c++`, Python 3.9+):
+KM271 write queue and serial handshake replay (C++17 compiler `c++`, Python 3.9+):
 
 ```sh
 python3 -B -m unittest discover -s tests -p 'test_km271_writes.py'

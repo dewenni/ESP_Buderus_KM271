@@ -66,6 +66,34 @@ Both workflows delete their generated directories after upload (also on a failed
 job). The runner is temporary anyway. Uploaded GitHub Release assets and the
 Pages deployment are independent of these directories and remain available.
 
+The release workflow checks the byte size of both exported OTA images against
+the 1,966,080-byte slots and warns below 128 KiB of reserve.
+The official builds select W5500 for SPI Ethernet. For a custom build using
+`ETH_PHY_TYPE` with DM9051 or KSZ8851SNL, remove the corresponding `lib_ignore`
+entry in its PlatformIO environment.
+
+## CA bundle for GitHub OTA
+
+ESP-IDF 6.1 builds embed Espressif's common CA bundle from
+`include/github_ca_bundle.bin`. The SDK verifies certificates and hostnames
+with this bundle. The firmware build uses the checked-in bytes so it can also
+build offline with cached dependencies.
+
+To refresh the bundle, use `gen_crt_bundle.py`, `cacrt_all.pem` and
+`cmn_crt_authorities.csv` together from the matching
+[ESP-IDF bundle source](https://github.com/espressif/esp-idf/tree/v6.1.1/components/mbedtls/esp_crt_bundle).
+Run the following command and copy the resulting `x509_crt_bundle` to
+`include/github_ca_bundle.bin`.
+
+```sh
+python gen_crt_bundle.py --input cacrt_all.pem --filter cmn_crt_authorities.csv
+```
+
+When upgrading ESP-IDF, check the bundle format and linker symbols before
+extending the version check in `src/github_ca_bundle.S`. Other SDK versions
+use their bundled trust store. Verify GitHub release lookup and the actual
+asset download on the device after updating the bundle.
+
 ## Verification
 
 With actionlint installed:

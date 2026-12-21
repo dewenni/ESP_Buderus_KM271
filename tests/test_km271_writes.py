@@ -87,7 +87,7 @@ class Km271WriteTests(unittest.TestCase):
             )
             executable = temp / "km271-writes"
             subprocess.run([
-                shutil.which("c++"), "-std=c++11", "-Wall", "-Wextra",
+                shutil.which("c++"), "-std=c++17", "-Wall", "-Wextra",
                 "-Wno-unused-parameter", "-Wno-unused-variable",
                 "-I", str(temp), "-I", str(ROOT / "include"),
                 str(ROOT / "tests/km271_writes.cpp"), "-o", str(executable),

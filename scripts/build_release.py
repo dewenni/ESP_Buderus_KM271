@@ -10,6 +10,7 @@ APP_BIN = "$BUILD_DIR/${PROGNAME}.bin"
 MERGED_BIN = "$BUILD_DIR/${PROGNAME}_merged.bin"
 RELEASE_PATH = "$PROJECT_DIR/release"
 BOARD_CONFIG = env.BoardConfig()
+env.Depends("$BUILD_DIR/src/github_ca_bundle.S.o", "$PROJECT_DIR/include/github_ca_bundle.bin")
 CHIP = BOARD_CONFIG.get("build.mcu", "esp32")
 if CHIP != "esp32":
     # Avoid "ota" in S3 names: old ESP32 firmware selects any asset containing it.
