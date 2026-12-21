@@ -456,6 +456,10 @@ const user_translations = {
     de: "Config Nachrichten als retain",
     en: "config messages as retain",
   },
+  mqtt_status_ret: {
+    de: "Status Nachrichten als retain",
+    en: "status messages as retain",
+  },
   mqtt_connection_test: {
     de: "Verbindung testen",
     en: "Test connection",
@@ -971,6 +975,18 @@ const user_translations = {
   on: {
     de: "EIN",
     en: "ON",
+  },
+  off: {
+    de: "AUS",
+    en: "OFF",
+  },
+  gpio_out_32: {
+    de: "GPIO 32",
+    en: "GPIO 32",
+  },
+  gpio_out_33: {
+    de: "GPIO 33",
+    en: "GPIO 33",
   },
   solar_max: {
     de: "Max Solar",

@@ -150,6 +150,8 @@ constexpr const char *SOLAR_OPMODE[MAX_LANG] = {"Solar_Betriebsart", "solar_oper
 constexpr const char *SOLAR_ENABLE[MAX_LANG] = {"Solar_Aktivierung", "solar_enabled"};
 constexpr const char *SOLAR_TEMP_MAX[MAX_LANG] = {"Solar_Maximaltemperatur", "solar_temp_max"};
 constexpr const char *SOLAR_TEMP_MIN[MAX_LANG] = {"Solar_Minimaltemperatur", "solar_temp_min"};
+constexpr const char *GPIO32[MAX_LANG] = {"GPIO32", "gpio32"};
+constexpr const char *GPIO33[MAX_LANG] = {"GPIO33", "gpio33"};
 
 }; // namespace KM_CFG_TOPIC
 
@@ -291,6 +293,9 @@ constexpr const char *SOLAR_WW[MAX_LANG] = {"Solar_Warmwasser", "solar_ww"};
 constexpr const char *SOLAR_COLLECTOR[MAX_LANG] = {"Solar_Kollektor", "solar_collector"};
 constexpr const char *SOLAR_RUNTIME[MAX_LANG] = {"Solar_Laufzeit", "solar_runtime"};
 constexpr const char *SOLAR_9147[MAX_LANG] = {"Solar_9147", "solar_9147"};
+
+constexpr const char *GPIO32[MAX_LANG] = {"GPIO32", "gpio32"};
+constexpr const char *GPIO33[MAX_LANG] = {"GPIO33", "gpio33"};
 
 }; // namespace KM_STAT_TOPIC
 

@@ -411,6 +411,31 @@ Topic: esp_heizung/status/hc1_ov1_automatic
 Payload:   1    (integer)
 ```
 
+### GPIO outputs IO32 / IO33 (read and write)
+
+GPIO32 and GPIO33 can be switched from the WebUI `Control` page, from the
+`Settings → GPIO` switches, and via MQTT. The current state is shown on the
+WebUI `Dashboard` page and published under `status`. The state is stored in
+ESP32 NVS (Preferences, committed on change) and restored after a reboot or
+power cycle.
+
+The physical outputs are active-low for relay modules: logical `ON` drives the
+pin LOW, logical `OFF` drives it HIGH.
+
+```text
+command topic:  esp_heizung/setvalue/gpio32
+command topic:  esp_heizung/setvalue/gpio33
+payload:        1 / on / true   -> output ON
+                0 / off / false -> output OFF
+
+status topic:   esp_heizung/status/gpio32
+status topic:   esp_heizung/status/gpio33
+payload:        1 (ON) or 0 (OFF)
+```
+
+With the German MQTT topic language the topic names are `GPIO32` / `GPIO33`
+instead of `gpio32` / `gpio33`. Both variants are accepted for commands.
+
 ### additional information's (read only)
 
 status information about WiFi:
@@ -696,7 +721,7 @@ The reason for the last restart is entered in the WebUI on the ‘System’ page
 ## Use with ioBroker
 
 Please note that there are different topics for reading and writing values. When the ESP is started, the Logamatic automatically sends all config and status values and these are then also sent via MQTT. However, these are all read values that cannot be written via the same topic.
-The topics for writing are always ../setvalue/..  
+The topics for writing are always ../setvalue/.. (this includes the GPIO32/GPIO33 outputs described above).
 Possible commands can be found here, for example: [Commands](#commands)
 
 You should also deactivate the following settings in ioBroker:

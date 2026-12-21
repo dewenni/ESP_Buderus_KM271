@@ -1,6 +1,7 @@
 
 #include <basics.h>
 #include <WiFiMgn.h>
+#include <gpioOutput.h>
 #include <km271.h>
 #include <language.h>
 #include <message.h>
@@ -196,6 +197,17 @@ void webCallback(const char *elementId, const char *value) {
   // Set new Oilcounter value
   if (strcmp(elementId, "p02_oilmeter_set_cmd") == 0) {
     cmdSetOilmeter(strtol(value, NULL, 10));
+  }
+
+  // GPIO outputs IO32 / IO33
+  if (strcmp(elementId, "p02_gpio32_off") == 0) {
+    setGpioOutputState(GPIO_OUT_32, false);
+  } else if (strcmp(elementId, "p02_gpio32_on") == 0) {
+    setGpioOutputState(GPIO_OUT_32, true);
+  } else if (strcmp(elementId, "p02_gpio33_off") == 0) {
+    setGpioOutputState(GPIO_OUT_33, false);
+  } else if (strcmp(elementId, "p02_gpio33_on") == 0) {
+    setGpioOutputState(GPIO_OUT_33, true);
   }
 
   // WiFi
@@ -515,6 +527,12 @@ void webCallback(const char *elementId, const char *value) {
   if (strcmp(elementId, "cfg_gpio_trigger_oilcounter") == 0) {
     config.gpio.trigger_oilcounter = strtoul(value, NULL, 10);
     configGPIO();
+  }
+  if (strcmp(elementId, "cfg_gpio_out32") == 0) {
+    setGpioOutputState(GPIO_OUT_32, EspStrUtil::stringToBool(value));
+  }
+  if (strcmp(elementId, "cfg_gpio_out33") == 0) {
+    setGpioOutputState(GPIO_OUT_33, EspStrUtil::stringToBool(value));
   }
 
   // Oil-Meter

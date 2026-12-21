@@ -1,6 +1,7 @@
 #include <basics.h>
 #include <WiFiMgn.h>
 #include <github.h>
+#include <gpioOutput.h>
 #include <language.h>
 #include <message.h>
 #include <webUI.h>
@@ -13,6 +14,7 @@
 /* P R O T O T Y P E S ********************************************************/
 void updateOilmeterElements(bool forceUpdate);
 void updateSensorElements(bool forceUpdate);
+void updateGpioOutputElements(bool forceUpdate);
 void updateSystemInfoElements();
 
 /* D E C L A R A T I O N S ****************************************************/
@@ -33,6 +35,8 @@ static bool km271RefreshActiveOld = false;
 static int UpdateCntSlow = 0;
 static int UpdateCntRefresh = 0;
 static unsigned long hashKmCfgNumOld, hashKmCfgStrOld;
+static bool gpioOutputStateSent32 = false;
+static bool gpioOutputStateSent33 = false;
 static JsonDocument jsonDoc;
 static JsonDocument kmCfgJsonDoc;
 static const char *TAG = "WEB"; // LOG TAG
@@ -79,6 +83,7 @@ void updateAllElements() {
 
   updateOilmeterElements(true);
   updateSensorElements(true);
+  updateGpioOutputElements(true);
   webUI.wsUpdateWebLanguage(LANG::CODE[config.lang]);
   webUI.wsShowElementClass("simModeBar", config.sim.enable);
 
@@ -176,6 +181,35 @@ void updateOilmeterElements(bool forceUpdate) {
       webUI.wsUpdateWebText("p01_v_oilmeter", tmpMessage, false);
     }
   }
+}
+
+/**
+ * *******************************************************************
+ * @brief   update GPIO output status and control elements
+ * @param   forceUpdate
+ * @return  none
+ * *******************************************************************/
+void updateGpioOutputElements(bool forceUpdate) {
+
+  bool gpio32 = getGpioOutputState(GPIO_OUT_32);
+  bool gpio33 = getGpioOutputState(GPIO_OUT_33);
+  if (!forceUpdate && gpio32 == gpioOutputStateSent32 && gpio33 == gpioOutputStateSent33) {
+    return;
+  }
+
+  gpioOutputStateSent32 = gpio32;
+  gpioOutputStateSent33 = gpio33;
+
+  webUI.initJsonBuffer(jsonDoc);
+  webUI.addJson(jsonDoc, "p01_gpio32", onOffString(gpio32));
+  webUI.addJson(jsonDoc, "p01_gpio33", onOffString(gpio33));
+  webUI.addJson(jsonDoc, "p02_gpio32_off", !gpio32);
+  webUI.addJson(jsonDoc, "p02_gpio32_on", gpio32);
+  webUI.addJson(jsonDoc, "p02_gpio33_off", !gpio33);
+  webUI.addJson(jsonDoc, "p02_gpio33_on", gpio33);
+  webUI.addJson(jsonDoc, "cfg_gpio_out32", gpio32);
+  webUI.addJson(jsonDoc, "cfg_gpio_out33", gpio33);
+  webUI.wsUpdateWebJSON(jsonDoc);
 }
 
 /**
@@ -1034,6 +1068,10 @@ void webUIupdates() {
   processGitHubVersion();
   // perform GitHub update
   processGitHubUpdate();
+
+  // GPIO output states are changed by WebUI and MQTT, outside the KM271 data
+  // flow. Only send JSON when one of them actually changed.
+  updateGpioOutputElements(false);
 
   if (webLogRefreshActive()) {
     webReadLogBufferCyclic(); // update webUI Logger

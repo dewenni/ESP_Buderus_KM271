@@ -386,6 +386,30 @@
             </div>
           </article>
 
+          <article class="dash">
+            <div class="dash-main">
+              <div class="dash-header" data-i18n="gpio_out_32"></div>
+              <div class="dash-content">
+                <div class="value" id="p01_gpio32"></div>
+              </div>
+            </div>
+            <div class="dash-icon">
+              <i class="svg i_pump"></i>
+            </div>
+          </article>
+
+          <article class="dash">
+            <div class="dash-main">
+              <div class="dash-header" data-i18n="gpio_out_33"></div>
+              <div class="dash-content">
+                <div class="value" id="p01_gpio33"></div>
+              </div>
+            </div>
+            <div class="dash-icon">
+              <i class="svg i_pump"></i>
+            </div>
+          </article>
+
           <article class="dash OPT_HW_OIL">
             <div class="dash-main">
               <div class="dash-header" data-i18n="oilmeter"></div>
@@ -600,6 +624,34 @@
                     <label class="button-like-label" for="p02_ww_opmode_auto" data-i18n="auto"></label>
                   </fieldset>
                 </div>
+            </div>
+          </article>
+
+          <article class="dash">
+            <div class="dash-main">
+              <div class="dash-header" data-i18n="gpio_out_32"></div>
+              <div class="dash-content">
+                <fieldset class="radio-buttons">
+                  <input class="button-like" type="radio" id="p02_gpio32_off" name="gpio32" checked >
+                  <label class="button-like-label" for="p02_gpio32_off" data-i18n="off"></label>
+                  <input class="button-like" type="radio" id="p02_gpio32_on" name="gpio32" >
+                  <label class="button-like-label" for="p02_gpio32_on" data-i18n="on"></label>
+                </fieldset>
+              </div>
+            </div>
+          </article>
+
+          <article class="dash">
+            <div class="dash-main">
+              <div class="dash-header" data-i18n="gpio_out_33"></div>
+              <div class="dash-content">
+                <fieldset class="radio-buttons">
+                  <input class="button-like" type="radio" id="p02_gpio33_off" name="gpio33" checked >
+                  <label class="button-like-label" for="p02_gpio33_off" data-i18n="off"></label>
+                  <input class="button-like" type="radio" id="p02_gpio33_on" name="gpio33" >
+                  <label class="button-like-label" for="p02_gpio33_on" data-i18n="on"></label>
+                </fieldset>
+              </div>
             </div>
           </article>
 
@@ -2743,6 +2795,14 @@
                   id="cfg_mqtt_config_retain" />
               </div>
               <div class="section-header">
+                <label for="mqtt_status_ret" data-i18n="mqtt_status_ret"></label>
+                <input
+                  name="mqtt_status_ret"
+                  type="checkbox"
+                  role="switch"
+                  id="cfg_mqtt_status_retain" />
+              </div>
+              <div class="section-header">
                 <label for="mqtt_ha_enable">Home Assistant</label>
                 <input
                   name="mqtt_ha_enable"
@@ -2975,6 +3035,26 @@
                 type="number"
                 id="cfg_gpio_trigger_oilcounter"
                 placeholder="-1 to disable" />
+              <div class="section-header">
+                <label for="gpio_out_32" data-i18n="gpio_out_32"></label>
+                <div class="switch-container">
+                  <input
+                    name="gpio_out_32"
+                    type="checkbox"
+                    role="switch"
+                    id="cfg_gpio_out32" />
+                </div>
+              </div>
+              <div class="section-header">
+                <label for="gpio_out_33" data-i18n="gpio_out_33"></label>
+                <div class="switch-container">
+                  <input
+                    name="gpio_out_33"
+                    type="checkbox"
+                    role="switch"
+                    id="cfg_gpio_out33" />
+                </div>
+              </div>
             </details>
             <!-- Dialog OPEN-GPIO-HELP -->
             <dialog id="p12_gpio_dialog">

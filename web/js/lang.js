@@ -912,6 +912,18 @@ const user_translations = {
     de: "EIN",
     en: "ON",
   },
+  off: {
+    de: "AUS",
+    en: "OFF",
+  },
+  gpio_out_32: {
+    de: "GPIO 32",
+    en: "GPIO 32",
+  },
+  gpio_out_33: {
+    de: "GPIO 33",
+    en: "GPIO 33",
+  },
   solar_max: {
     de: "Max Solar",
     en: "min Solar",

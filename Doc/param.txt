@@ -145,6 +145,16 @@ command:    heating circuit 2: reduction mode
 topic:      {"setvalue/hk2_absenkungsart", setvalue/hc2_reduction_mode"}
 payload:    Number 0..3 (Abschalt,Reduziert,Raumhalt,Aussenhalt) / {off,fixed,room,outdoors)
 
+command:    GPIO output IO32
+topic:      {"setvalue/GPIO32", "setvalue/gpio32"}
+payload:    1/on/true = ON, 0/off/false = OFF (case insensitive)
+
+command:    GPIO output IO33
+topic:      {"setvalue/GPIO33", "setvalue/gpio33"}
+payload:    1/on/true = ON, 0/off/false = OFF (case insensitive)
+
+note:       IO32/IO33 drive relay modules and are active-low: ON = pin LOW, OFF = pin HIGH.
+
 =================================================================================================
 
 Logamatic CONFIG values (read)
@@ -695,3 +705,13 @@ payload:    runtime [min]
 value:      solar "9147" (unknown)
 topic:      {"Solar_9147", "Solar_9147"}
 payload:    unknown
+
+------- g p i o - o u t p u t s ---------------------------------------------------------------
+
+value:      GPIO output IO32 state
+topic:      {"GPIO32", "gpio32"}
+payload:    0/1
+
+value:      GPIO output IO33 state
+topic:      {"GPIO33", "gpio33"}
+payload:    0/1

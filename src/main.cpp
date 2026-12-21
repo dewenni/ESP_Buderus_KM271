@@ -4,6 +4,7 @@
 #include <basics.h>
 #include <WiFiMgn.h>
 #include <config.h>
+#include <gpioOutput.h>
 #include <km271.h>
 #include <message.h>
 #include <mqtt.h>
@@ -123,6 +124,9 @@ void setup() {
 
   // basic setup functions
   basicSetup();
+
+  // fixed GPIO outputs (IO32 / IO33)
+  setupGpioOutputs();
 
   // Setup OTA
   ArduinoOTA.onStart([]() {

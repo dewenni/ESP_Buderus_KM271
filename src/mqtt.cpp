@@ -1,6 +1,7 @@
 #include <atomic>
 #include <basics.h>
 #include <WiFiMgn.h>
+#include <gpioOutput.h>
 #include <km271.h>
 #include <language.h>
 #include <message.h>
@@ -158,6 +159,16 @@ void onMqttConnect(bool sessionPresent) {
   // ... and resubscribe
   mqtt_client.subscribe(addTopic("/cmd/#"), 0);
   mqtt_client.subscribe(addTopic("/setvalue/#"), 0);
+
+  // GPIO output commands use explicit setvalue topics. Subscribe to both
+  // language variants so changing the MQTT language does not break control.
+  for (int lang = 0; lang < MAX_LANG; lang++) {
+    mqtt_client.subscribe(addCfgCmdTopic(gpioOutputCommandTopic(GPIO_OUT_32, lang)), 0);
+    mqtt_client.subscribe(addCfgCmdTopic(gpioOutputCommandTopic(GPIO_OUT_33, lang)), 0);
+  }
+
+  // Report the current output state after every (re)connect.
+  publishAllGpioOutputStatus();
 
   if (config.mqtt.ha_enable) {
     mqtt_client.subscribe(haStatusTopic, 0);
@@ -491,6 +502,16 @@ void processMqttMessage() {
   // set oilmeter
   else if (strcasecmp(msgCpy.topic, addTopic(MQTT_CMD::OILCNT[config.mqtt.lang])) == 0) {
     cmdSetOilmeter(intVal);
+  }
+  // GPIO32 / GPIO33 outputs (setvalue topics)
+  else if (isGpioOutputCommandTopic(msgCpy.topic, GPIO_OUT_32) || isGpioOutputCommandTopic(msgCpy.topic, GPIO_OUT_33)) {
+    e_gpioOutput output = isGpioOutputCommandTopic(msgCpy.topic, GPIO_OUT_32) ? GPIO_OUT_32 : GPIO_OUT_33;
+    bool gpioState = false;
+    if (parseGpioOutputPayload(msgCpy.payload, msgCpy.len, gpioState)) {
+      setGpioOutputState(output, gpioState);
+    } else {
+      km271Msg(KM_TYP_MESSAGE, output == GPIO_OUT_32 ? "invalid GPIO32 payload" : "invalid GPIO33 payload", "");
+    }
   }
   // homeassistant/status
   else if (config.mqtt.ha_enable && strcmp(msgCpy.topic, haStatusTopic) == 0) {
