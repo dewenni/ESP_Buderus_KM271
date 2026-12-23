@@ -167,6 +167,7 @@ struct s_cfg_sim {
 struct s_config {
   int version;
   int lang;
+  uint8_t history_series = (1 << 0) | (1 << 3) | (1 << 5); // Boiler, HC1, outside (dashboard chart bits)
   s_cfg_sim sim;
   s_cfg_oilmeter oilmeter;
   s_cfg_wifi wifi;

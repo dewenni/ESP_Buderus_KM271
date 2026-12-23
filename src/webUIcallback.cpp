@@ -139,6 +139,17 @@ void webCallback(const char *elementId, const char *value) {
 
   if (webUI.handleConfigFileCommand(elementId, value)) return;
   if (!strcmp(elementId, "timer_write")) { timerCommand(value); return; }
+  if (!strcmp(elementId, "history_series_mask")) {
+    // Apply one checkbox change so other clients' choices are preserved.
+    if (value[0] >= '0' && value[0] <= '5' && value[1] == ':' &&
+        (value[2] == '0' || value[2] == '1') && value[3] == '\0') {
+      const uint8_t bit = 1 << (value[0] - '0');
+      if (value[2] == '1') config.history_series |= bit;
+      else config.history_series &= ~bit;
+      webUI.wsUpdateWebText("history_series_mask", static_cast<long>(config.history_series), false);
+    }
+    return;
+  }
 
   // ------------------------------------------------------------------
   // GitHub / Version

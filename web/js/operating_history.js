@@ -4,7 +4,7 @@ function initOperatingHistory(charts, language) {
   const plot = get("history_plot"), states = get("history_states"), bands = get("history_bands");
   const timeline = get("history_timeline"), highlight = get("history_highlight");
   const circulationOff = get("history_circulation_off");
-  const status = get("history_status");
+  const status = get("history_status"), seriesMask = get("history_series_mask");
   const colors = [
     "light-dark(#9b560c, #f2a65a)", "light-dark(#aa365f, #f078a0)", "light-dark(#796b00, #e4da63)",
     "light-dark(#2869b1, #63a9ff)", "light-dark(#7350b7, #b59aff)", "light-dark(#097e75, #53d5ca)"
@@ -44,9 +44,21 @@ function initOperatingHistory(charts, language) {
     });
     reading.append(heading, ...values.map(v => v.line));
     get("history_readings").append(reading);
-    input.addEventListener("change", redraw);
+    input.addEventListener("change", () => {
+      if (typeof ws !== "undefined" && ws?.readyState === WebSocket.OPEN) {
+        sendData(seriesMask.id, `${bit}:${Number(input.checked)}`);
+      }
+      redraw();
+    });
     return { bit, chart, color: colors[bit], choice, input, name, reading, readingName, labels, values, markers: [] };
   });
+  new MutationObserver(() => {
+    const value = seriesMask.textContent;
+    const mask = Number(value);
+    if (value === "" || !Number.isInteger(mask) || mask < 0 || mask >= (1 << series.length)) return;
+    for (const { bit, input } of series) input.checked = !!(mask & (1 << bit));
+    redraw();
+  }).observe(seriesMask, { childList: true });
   const devices = [
     [() => text("chart_burner"), 0],
     [() => text("chart_priority"), 1, 3],

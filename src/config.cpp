@@ -392,6 +392,7 @@ void configSaveToFile() {
   doc["version"] = CFG_VERSION;
 
   doc["lang"] = (config.lang);
+  doc["history"]["series_mask"] = config.history_series;
 
   doc["sim"]["enable"] = config.sim.enable;
 
@@ -622,6 +623,11 @@ void configLoadFromFile() {
     loadCfg(config.oilmeter.debounce_time, doc["oilmeter"]["debounce_time"]);
 
     loadCfg(config.lang, doc["lang"]);
+
+    const JsonVariantConst seriesMask = doc["history"]["series_mask"];
+    if (seriesMask.is<uint8_t>() && seriesMask.as<uint8_t>() < (1 << 6)) {
+      config.history_series = seriesMask.as<uint8_t>();
+    }
 
     loadCfg(config.sim.enable, doc["sim"]["enable"]);
 
