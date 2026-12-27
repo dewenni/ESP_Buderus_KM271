@@ -152,7 +152,7 @@ const user_translations = {
   info_monitoring: { de: "Überwachung", en: "Monitoring" },
   info_memory: { de: "Speicher", en: "Memory" },
   info_circuit_subtitle: { de: "Konfiguration und Betriebszustände", en: "Configuration and operating states" },
-  info_ww_subtitle: { de: "Speicher und Warmwasserbereitung", en: "Cylinder and hot water preparation" },
+  info_ww_subtitle: { de: "Speicher und Warmwasserbereitung", en: "Tank and hot water preparation" },
   info_burner_subtitle: { de: "Kessel, Betrieb und Überwachung", en: "Boiler, operation and monitoring" },
   info_solar_subtitle: { de: "Temperaturen und Anlagenzustand", en: "Temperatures and system status" },
   info_general_subtitle: { de: "Übergreifende Einstellungen der Logamatic", en: "General Logamatic settings" },
@@ -224,7 +224,7 @@ const user_translations = {
   control_help_design: { de: "Auslegungstemperatur der Heizkennlinie: 30–90 °C in Schritten von 1 °C. Sie beschreibt die Auslegung des Vorlaufs und ist keine Raum-Solltemperatur.", en: "Heating curve design temperature: 30–90 °C in 1 °C steps. It describes the flow temperature design point, not a room temperature setpoint." },
   control_help_switch_on: { de: "Aufschalttemperatur des Heizkreises: 0–10 °C in Schritten von 1 °C. Dieser Parameter wird direkt an die Logamatic übertragen; seine genaue Wirkung richtet sich nach der verwendeten Regelung und deren Konfiguration.", en: "Heating-circuit switch-on temperature: 0–10 °C in 1 °C steps. This parameter is sent directly to the Logamatic; its exact effect depends on the controller and its configuration." },
   control_help_switch_off: { de: "Außentemperaturschwelle für die Absenkungsart Aussenhalt: −20 bis +10 °C in Schritten von 1 °C. Der Wert gehört zur außentemperaturabhängigen Absenkung.", en: "Outdoor temperature threshold for Outdoor hold reduction: −20 to +10 °C in 1 °C steps. This value belongs to outdoor-temperature-dependent setback operation." },
-  control_help_ww_temp: { de: "Solltemperatur für das Warmwasser: 30–60 °C in Schritten von 1 °C. Die aktuelle Speichertemperatur wird separat im Dashboard angezeigt.", en: "Hot-water setpoint: 30–60 °C in 1 °C steps. The current cylinder temperature is displayed separately on the dashboard." },
+  control_help_ww_temp: { de: "Solltemperatur für das Warmwasser: 30–60 °C in Schritten von 1 °C. Die aktuelle Speichertemperatur wird separat im Dashboard angezeigt.", en: "Hot-water setpoint: 30–60 °C in 1 °C steps. The current tank temperature is displayed separately on the dashboard." },
   control_help_circulation: { de: "Ansteuerung der Warmwasser-Zirkulationspumpe. 0 = AUS; 1–6 = Anzahl der Zyklen pro Stunde; 7 = EIN. Die Zahlen 1–6 sind keine Temperaturwerte.", en: "Hot-water circulation pump control. 0 = OFF; 1–6 = cycles per hour; 7 = ON. Values 1–6 are not temperatures." },
   control_help_oil_feedback: { de: "„Setzen“ überträgt den eingegebenen Zählerstand. Der Istwert daneben zeigt den vom ESP bestätigten Stand in Litern; er wird erst mit dessen Rückmeldung aktualisiert.", en: "Set sends the entered meter reading. The actual value beside it shows the reading confirmed by the ESP in liters and updates only after its response." },
 
@@ -776,8 +776,8 @@ const user_translations = {
   control_help_max_temp: { de: "Begrenzt die Vorlauftemperatur dieses Heizkreises. Bei Fußbodenheizung sind höchstens 60 °C einstellbar. Die zulässige Temperatur der Anlage beachten.", en: "Limits this heating circuit’s flow temperature. Underfloor heating allows settings up to 60 °C. Observe the temperature limit of the installation." },
   control_help_temp_offset: { de: "Verschiebt die Heizkennlinie parallel, um die Raumtemperatur abzugleichen. Bereich −5 bis +5 °C.", en: "Shifts the heating curve in parallel to adjust the room temperature. Range −5 to +5 °C." },
   control_help_heating_system: { de: "Anlagenkonfiguration des Heizkreises: Aus deaktiviert den Heizkreis. Nur das tatsächlich angeschlossene Heizsystem auswählen.", en: "Heating circuit configuration: Off disables the circuit. Select the heating system that is actually connected." },
-  control_help_ww_processing: { de: "Aktiviert oder deaktiviert die Warmwasserbereitung grundsätzlich. Bei Aus wird der Speicher nicht durch die normale Warmwasserregelung nachgeladen.", en: "Enables or disables hot water heating at system level. When off, normal hot water control does not reheat the cylinder." },
-  control_help_ww_priority: { de: "Warmwasservorrang für Heizkreis 2: Während der Speicherladung wird dessen Heizbetrieb nachrangig behandelt. Das ist keine zusätzliche Warmwasser-Betriebsart.", en: "Hot water priority for heating circuit 2: cylinder heating takes priority over this circuit’s space heating. This is separate from the hot water operating mode." },
+  control_help_ww_processing: { de: "Aktiviert oder deaktiviert die Warmwasserbereitung grundsätzlich. Bei Aus wird der Speicher nicht durch die normale Warmwasserregelung nachgeladen.", en: "Enables or disables hot water heating at system level. When off, normal hot water control does not reheat the tank." },
+  control_help_ww_priority: { de: "Warmwasservorrang für Heizkreis 2: Während der Speicherladung wird dessen Heizbetrieb nachrangig behandelt. Das ist keine zusätzliche Warmwasser-Betriebsart.", en: "Heating the hot water tank takes priority over space heating on circuit 2. This setting is separate from the hot water operating mode." },
   time_offset: {
     de: "Gangkorrektur der Uhr",
     en: "Clock correction",
@@ -924,7 +924,7 @@ const user_translations = {
   },
   ov1_err_disinfection: { de: "Desinfektion fehlerhaft", en: "Disinfection fault" },
   ov1_err_sensor: { de: "Temperaturfühler fehlerhaft", en: "Temperature sensor fault" },
-  ov1_stays_cold: { de: "Speicher bleibt kalt", en: "Cylinder stays cold" },
+  ov1_stays_cold: { de: "Speicher bleibt kalt", en: "Tank stays cold" },
   ov1_err_anode: { de: "Anodenfehler", en: "Anode fault" },
   ov2_load: {
     de: "Laden",

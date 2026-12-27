@@ -689,7 +689,7 @@ struct s_err_array {
                              "no connection with burner control unit 6",
                              "no connection with burner control unit 7",
                              "no connection with burner control unit 8",
-                             "failure cylinder flow sensor",
+                             "failure tank flow sensor",
                              "failure 3-way diverter valve",
                              "fill level below limit",
                              "substation heat undersupply",
