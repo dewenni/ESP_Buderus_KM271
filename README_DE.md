@@ -25,14 +25,23 @@
 
 -----
 
-<div align="center">
-Wenn dir dieses Projekt gefällt, drücke gerne auf den <b>[Stern ⭐️]</b> Button und drücke <b>[Watch 👁]</b> um auf dem Laufenden zu bleiben.
-<br><br>
-Und wenn du meine Arbeit unterstützen möchtest, kannst auch folgendes nutzen <p>
-
-[![Sponsor](https://img.shields.io/badge/Sponsor%20me%20on-GitHub-%23EA4AAA.svg?style=for-the-badge&logo=github)](https://github.com/sponsors/dewenni)
-
-</div>
+<table>
+  <tr>
+    <td align="center"><strong>🩷 Projekt unterstützen</strong></td>
+  </tr>
+  <tr>
+    <td align="center">
+      <p>Ich entwickle dieses Projekt in meiner Freizeit. Ich teste neue Funktionen an echter Hardware, behebe Fehler und beantworte eure Fragen.</p>
+      <p>Mit <strong>1 US-Dollar im Monat</strong> hilfst du mir, Testhardware zu kaufen. Das kostet dich weniger als eine Tasse Kaffee.</p>
+    </td>
+  </tr>
+  <tr>
+    <td align="center">
+      <a href="https://github.com/sponsors/dewenni"><strong>♡ Sponsor auf GitHub werden</strong></a><br>
+      <sub>Einmalig oder monatlich – vielen Dank für deine Unterstützung!</sub>
+    </td>
+  </tr>
+</table>
 
 -----
 
@@ -338,7 +347,7 @@ Die Karte **Tools → Firmware-Update** trennt zwei Wege:
 - **Lokale Datei:** OTA-Datei mit Endung `.bin` auf dem Computer auswählen und anschließend **Datei installieren** anklicken. Die Dateiauswahl allein startet kein Update.
 - **Von GitHub:** **GitHub-Version prüfen** anklicken, installierte und verfügbare Version vergleichen und die Installation ausdrücklich starten. Der ESP lädt das Release selbst herunter; dafür benötigt er Internetzugang.
 
-Die Versionsnummer in der Navigation führt zum Update-Bereich auf der Tools-Seite. Fortschritt und Ergebnis erscheinen dort. Warte den Abschluss und den anschließenden Neustart ab.
+Ein Klick auf die Versionsnummer öffnet die Versionshinweise. Beim Öffnen der WebUI fragt der Browser das neueste öffentliche Release direkt bei GitHub ab und speichert das Ergebnis sechs Stunden lokal. **Erneut prüfen** aktualisiert es sofort. Der bernsteinfarbene Punkt erscheint nur bei einer neueren Version. **Zu den Update-Tools** öffnet die Tools-Seite. Die Installation startest du dort selbst. Fortschritt und Ergebnis erscheinen dort. Warte den Abschluss und den anschließenden Neustart ab.
 
 <img src="Doc/weubui_ota_local.gif" alt="WebUI" width="750">
 

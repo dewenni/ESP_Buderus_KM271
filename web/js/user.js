@@ -60,6 +60,9 @@ function initHomeAssistantSettings() {
 }
 
 function initPageHeader() {
+  const actions = document.querySelector(".release-actions");
+  const sidebar = document.querySelector(".sidebar-status");
+  const menuItem = document.getElementById("topMenuDropdown").closest("li");
   const status = document.querySelector(".app-connection-actions");
   const indicator = document.getElementById("p00_web_connection");
   const label = document.getElementById("p00_web_connection_text");
@@ -70,6 +73,8 @@ function initPageHeader() {
   const narrow = window.matchMedia("(max-width: 768px)");
   const controls = document.querySelectorAll("[data-connection-required]");
   const layout = () => {
+    const controlsHost = narrow.matches ? menuItem : sidebar;
+    if (actions.parentElement !== controlsHost) controlsHost.prepend(actions);
     const host = narrow.matches ? mobile : desktop;
     if (status.parentElement !== host) host.append(status);
     if (narrow.matches) content.style.top = (mobile.getBoundingClientRect().bottom + 20) + "px";

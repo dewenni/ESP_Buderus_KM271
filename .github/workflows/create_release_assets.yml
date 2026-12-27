@@ -31,6 +31,15 @@ jobs:
           ref: refs/tags/${{ env.RELEASE_TAG }}
 
       - name: Check version and prepare release notes
+        env:
+          SUPPORT_NOTE: |
+            ## Projekt unterstützen · Support this project
+
+            Mit **1 US-Dollar im Monat** oder einem einmaligen Beitrag hilfst du mir, Testhardware zu kaufen und die Firmware weiterzuentwickeln.
+
+            **$1 a month** or a one-time contribution helps me buy test hardware and keep improving the firmware.
+
+            [**Auf GitHub unterstützen · Sponsor on GitHub**](https://github.com/sponsors/dewenni)
         shell: bash
         run: |
           version=$(sed -n 's/^#define VERSION[[:space:]]*"\([^"]*\)".*/\1/p' include/config.h)
@@ -40,6 +49,7 @@ jobs:
             exit 1
           fi
           tail -n +2 changeNew.md > "$RUNNER_TEMP/release_notes.md"
+          printf '\n\n%s' "$SUPPORT_NOTE" >> "$RUNNER_TEMP/release_notes.md"
 
       - name: Set up Python
         uses: actions/setup-python@v7

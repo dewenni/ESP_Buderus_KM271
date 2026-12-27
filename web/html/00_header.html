@@ -66,10 +66,55 @@
               data-i18n="restart"
               style="width: 75%"></button>
           </div>
+          <div class="update-support">
+            <span data-i18n="support_update"></span>
+            <a href="https://github.com/sponsors/dewenni" target="_blank" rel="noopener noreferrer">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21 3.5 12.5A5.6 5.6 0 0 1 12 5.2a5.6 5.6 0 0 1 8.5 7.3Z"/></svg>
+              <span data-i18n="support_github"></span>
+            </a>
+          </div>
         </div>
         <div class="dash-icon">
           <div class="svg i_update_done"></div>
         </div>
+      </article>
+    </dialog>
+    <dialog id="release_dialog" class="project-info" data-repo="dewenni/ESP_Buderus_KM271" aria-labelledby="release_title">
+      <article>
+        <div class="info-row">
+          <h3 id="release_title" data-i18n="release_title"></h3>
+          <button type="button" class="info-close" data-ui-local>×</button>
+        </div>
+        <div class="info-row info-summary">
+          <span><span data-i18n="release_installed"></span> <strong id="release_installed"></strong></span>
+          <span id="release_status" role="status"></span>
+        </div>
+        <div id="release_content" hidden>
+          <div class="info-row"><strong id="release_tag"></strong><small id="release_date"></small></div>
+          <div id="release_notes"></div>
+        </div>
+        <div class="info-row">
+          <small id="release_checked"></small>
+          <button type="button" id="release_check" data-i18n="release_check" data-ui-local></button>
+        </div>
+        <div class="info-row info-links">
+          <a href="https://github.com/dewenni/ESP_Buderus_KM271/releases" target="_blank" rel="noopener noreferrer" data-i18n="release_all"></a>
+          <button type="button" id="release_tools" data-i18n="release_tools" data-ui-local></button>
+        </div>
+      </article>
+    </dialog>
+    <dialog id="support_dialog" class="project-info" aria-labelledby="support_title">
+      <article>
+        <div class="info-row">
+          <h3 id="support_title" data-i18n="support_project"></h3>
+          <button type="button" class="info-close" data-ui-local>×</button>
+        </div>
+        <p><span data-i18n="support_intro"></span> <span data-i18n="support_update"></span></p>
+        <div class="info-row info-links">
+          <a href="https://github.com/sponsors/dewenni" target="_blank" rel="noopener noreferrer">GitHub Sponsors</a>
+          <a href="https://paypal.me/toensjost" target="_blank" rel="noopener noreferrer">PayPal</a>
+        </div>
+        <small data-i18n="support_thanks"></small>
       </article>
     </dialog>
     <!--TOP-MENU-->
@@ -201,7 +246,12 @@
         <li><a href="#" data-tab="tab14"><span class="links_name" data-i18n="help"></span></a></li>
       </ul>
       <div class="sidebar-status">
-        <button type="button" id="p00_version" class="sidebar-version" data-ui-local aria-controls="tab11"></button>
+        <div class="release-actions">
+          <button type="button" id="p00_version" class="sidebar-version" data-ui-local aria-haspopup="dialog" aria-controls="release_dialog"></button>
+          <button type="button" id="project_heart" data-ui-local aria-haspopup="dialog" aria-controls="support_dialog">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21 3.5 12.5A5.6 5.6 0 0 1 12 5.2a5.6 5.6 0 0 1 8.5 7.3Z"/></svg>
+          </button>
+        </div>
         <i id="p00_wifi_icon" role="img"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="wifi-outer" d="M3 8a14 14 0 0 1 18 0"/><path class="wifi-middle" d="M6 11.5a9 9 0 0 1 12 0"/><path class="wifi-inner" d="M9 15a4.6 4.6 0 0 1 6 0"/><circle class="wifi-dot" cx="12" cy="19" r="0.8"/></svg></i>
         <i id="p00_eth_icon" role="img"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v11h-3v4H9v-4H6zM9 3v4m3-4v4m3-4v4M12 18v3M8 21h8"/></svg></i>
         <a href="/logout" class="sidebar-logout OPT_AUTH" aria-label="Abmelden" title="Abmelden"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4H5v16h9M10 12h11m-4-4 4 4-4 4"/></svg></a>

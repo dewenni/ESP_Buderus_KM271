@@ -1,13 +1,4 @@
 // GitHub OTA reuses the existing commands and WebSocket targets.
-function compareReleaseVersions(release, installed) {
-  const parse = value => /^v?(\d+)\.(\d+)\.(\d+)$/.exec(value.trim());
-  const a = parse(release), b = parse(installed);
-  if (!a || !b) return null;
-  for (let i = 1; i <= 3; i++) {
-    if (Number(a[i]) !== Number(b[i])) return Number(a[i]) > Number(b[i]) ? 1 : -1;
-  }
-  return 0;
-}
 document.addEventListener('DOMContentLoaded', () => {
   const state = document.getElementById('p11_git_state');
   const progress = document.getElementById('p11_git_progress');
@@ -68,10 +59,5 @@ document.addEventListener('DOMContentLoaded', () => {
   document.getElementById('cfg_lang').addEventListener('change', render);
   window.addEventListener('webui:connected', () => { state.textContent = 'idle'; release.textContent = '—'; release.removeAttribute('href'); render(); });
   window.addEventListener('webui:disconnected', () => { state.textContent = 'offline'; render(); });
-  document.getElementById('p00_version').addEventListener('click', () => {
-    document.querySelector('.nav-list a[data-tab="tab11"]').click();
-    document.getElementById('github-update-info').scrollIntoView({ block: 'center', behavior: 'smooth' });
-    check.focus({ preventScroll: true });
-  });
   render();
 });

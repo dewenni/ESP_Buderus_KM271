@@ -53,8 +53,9 @@ not remove files belonging to another environment or an older version.
 
 `create_release_assets.yml` checks the tag against `include/config.h` and the
 first nonempty line of `changeNew.md`, builds that exact tag, then uploads only
-the matching flash and OTA binaries from `release/`. Release notes come from
-`changeNew.md`. A failed version check, build or missing binary prevents release
+the matching flash and OTA binaries from `release/`. The workflow appends the bilingual GitHub Sponsors section to the
+release notes copied from `changeNew.md`. Keep the section out of `changeNew.md`
+so it appears only once. A failed version check, build or missing binary prevents release
 creation. No devices are flashed.
 
 Push a new `vX.Y.Z` tag to publish a release. For a manual run, provide an existing

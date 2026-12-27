@@ -4,7 +4,6 @@ document.addEventListener('DOMContentLoaded', () => {
   const eth = document.getElementById('p00_eth_icon');
   const rssi = document.getElementById('p09_wifi_rssi');
   const language = document.getElementById('cfg_lang');
-  const version = document.getElementById('p00_version');
   const logout = document.querySelector('.sidebar-logout');
   const update = () => {
     const en = language?.value === '1';
@@ -18,7 +17,6 @@ document.addEventListener('DOMContentLoaded', () => {
     const ethText = `Ethernet ${eth.classList.contains('i_eth_ok') ? connected : disconnected}`;
     eth.title = ethText;
     eth.setAttribute('aria-label', ethText);
-    version.title = en ? 'Version and GitHub updates' : 'Version und GitHub-Updates';
     logout.title = en ? 'Log out' : 'Abmelden';
     logout.setAttribute('aria-label', logout.title);
   };
