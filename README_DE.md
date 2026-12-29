@@ -23,14 +23,11 @@
 
 </div>
 
------
-
 <div align="center">
-Wenn dir dieses Projekt gefällt, drücke gerne auf den <b>[Stern ⭐️]</b> Button und drücke <b>[Watch 👁]</b> um auf dem Laufenden zu bleiben.
-<br><br>
-Und wenn du meine Arbeit unterstützen möchtest, kannst auch folgendes nutzen <p>
 
-[![Sponsor](https://img.shields.io/badge/Sponsor%20me%20on-GitHub-%23EA4AAA.svg?style=for-the-badge&logo=github)](https://github.com/sponsors/dewenni)
+[![Dieses Projekt auf GitHub Sponsors unterstützen](Doc/github-sponsors.png)](https://github.com/sponsors/dewenni)
+
+Ich entwickle und pflege dieses Projekt in meiner Freizeit. Wenn es dir gefällt, freue ich mich über deine Unterstützung auf [GitHub Sponsors](https://github.com/sponsors/dewenni). Jeder Beitrag hilft!
 
 </div>
 
