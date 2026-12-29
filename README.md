@@ -23,26 +23,13 @@
 
 </div>
 
+<div align="center">
 
------
+[![Support this project on GitHub Sponsors](Doc/github-sponsors.png)](https://github.com/sponsors/dewenni)
 
-<table>
-  <tr>
-    <td align="center"><strong>🩷 Support this project</strong></td>
-  </tr>
-  <tr>
-    <td align="center">
-      <p>I develop this project in my spare time. I test new features on real hardware, fix bugs and answer your questions.</p>
-      <p>If you find this project useful, consider contributing <strong>$1 per month</strong>. That’s less than a cup of coffee, and it helps me buy test hardware.</p>
-    </td>
-  </tr>
-  <tr>
-    <td align="center">
-      <a href="https://github.com/sponsors/dewenni"><strong>♡ Become a Sponsor on GitHub</strong></a><br>
-      <sub>One-time and monthly contributions are both welcome. Thank you!</sub>
-    </td>
-  </tr>
-</table>
+I develop and maintain this project in my spare time. If you find it useful, consider supporting my work through [GitHub Sponsors](https://github.com/sponsors/dewenni). Every contribution is greatly appreciated!
+
+</div>
 
 -----
 

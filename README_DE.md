@@ -23,25 +23,13 @@
 
 </div>
 
------
+<div align="center">
 
-<table>
-  <tr>
-    <td align="center"><strong>🩷 Projekt unterstützen</strong></td>
-  </tr>
-  <tr>
-    <td align="center">
-      <p>Ich entwickle dieses Projekt in meiner Freizeit. Ich teste neue Funktionen an echter Hardware, behebe Fehler und beantworte eure Fragen.</p>
-      <p>Mit <strong>1 US-Dollar im Monat</strong> hilfst du mir, Testhardware zu kaufen. Das kostet dich weniger als eine Tasse Kaffee.</p>
-    </td>
-  </tr>
-  <tr>
-    <td align="center">
-      <a href="https://github.com/sponsors/dewenni"><strong>♡ Sponsor auf GitHub werden</strong></a><br>
-      <sub>Einmalig oder monatlich – vielen Dank für deine Unterstützung!</sub>
-    </td>
-  </tr>
-</table>
+[![Dieses Projekt auf GitHub Sponsors unterstützen](Doc/github-sponsors.png)](https://github.com/sponsors/dewenni)
+
+Ich entwickle und pflege dieses Projekt in meiner Freizeit. Wenn es dir gefällt, freue ich mich über deine Unterstützung auf [GitHub Sponsors](https://github.com/sponsors/dewenni). Jeder Beitrag hilft!
+
+</div>
 
 -----
 
