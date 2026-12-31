@@ -124,6 +124,12 @@ Repositories ebenfalls zu ändern. Den Umfang aus dem aktuellen Auftrag ableiten
 
 ## WebUI und Bedienung
 
+Vor Änderungen an der WebUI oder an Projektgrafiken den gemeinsamen
+Designleitfaden `../EspWebUI/Doc/WebUI-Design.md` lesen. Bei einem separaten
+Checkout liegt er im Repository `dewenni/EspWebUI` unter `Doc/WebUI-Design.md`.
+Die Referenz gilt für den beauftragten Umfang. Bestehende Seiten nur bei
+entsprechendem Auftrag umstellen.
+
 - Das vorhandene Grau-Blau-Design mit dezentem Orange weiterführen. Bestehende
   Theme-Variablen, Layouts und Komponenten nutzen, bevor neue CSS-Regeln entstehen.
 - Gemeinsame UI-Teile in beiden Projekten bei Übernahmen identisch gestalten.
