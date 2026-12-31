@@ -198,3 +198,11 @@ with a C++17 compiler and simulated network and timer state. It checks Info logs
 on connection loss, immediate and delayed retries, OTA and scan guards, Ethernet
 priority, stack reset and data storage before last-resort reboot. Driver timing,
 IP assignment and reconnection to a real access point require an ESP test.
+
+### Browser OTA
+
+Run `python3 -B -m unittest discover -s tests -p test_web_ota.py` with C++17.
+The test compiles the real callbacks and loop with simulated clock, flash,
+boot partitions and watchdog. It covers duplicate errors, interrupted uploads,
+concurrent progress, rollover, retries, setup mode and unrelated OTA activity.
+It cannot verify physical flash writes, real task scheduling or boot success.

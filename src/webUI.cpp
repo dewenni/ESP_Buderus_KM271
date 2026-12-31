@@ -2,6 +2,8 @@
 #include <crashDiagnostics.h>
 #include <dashboardHistory.h>
 #include <Update.h>
+#include <atomic>
+#include <esp_ota_ops.h>
 #include <basics.h>
 #include <favicon.h>
 #include <km271.h>
@@ -53,17 +55,77 @@ static volatile uint8_t webCallbackHead = 0;
 static volatile uint8_t webCallbackTail = 0;
 static portMUX_TYPE webCallbackMux = portMUX_INITIALIZER_UNLOCKED;
 
-// A web OTA that is cut off mid-upload (browser tab closed, WiFi dropped)
-// produces no callback at all - ESPAsyncWebServer simply abandons the request.
-// The OTA_BEGIN side effects would then stay in force forever: the watchdog
-// disabled, ota.isActive() true (which freezes every value in the web UI), and
-// Update.begin() never ended (which makes every later web OTA fail). Track the
-// last sign of life and unwind the state if it stalls.
-#define OTA_STALL_TIMEOUT 60000 // 1 minute without a progress callback
-static unsigned long otaLastActivity = 0;
-
 static auto &wdt = EspSysUtil::Wdt::getInstance();
 static auto &ota = EspSysUtil::OTA::getInstance();
+
+// AsyncTCP reports progress while the loop checks for abandoned browser uploads.
+// One atomic value lets only the current upload claim completion or timeout.
+static constexpr uint32_t OTA_STALL_TIMEOUT = 60000;
+static std::atomic<uint32_t> webOtaLastActivity{0};
+static bool webOtaRestoreWdt = false;
+
+static uint32_t webOtaTimestamp() {
+  const uint32_t now = millis();
+  return now ? now : UINT32_MAX; // Zero means idle, including at millis() rollover.
+}
+
+static void webOtaProgress(size_t, size_t) {
+  // Update reports each flash block, even if the displayed percentage is unchanged.
+  // Do not start a timeout for ArduinoOTA or GitHub updates.
+  uint32_t last = webOtaLastActivity.load();
+  if (last) webOtaLastActivity.compare_exchange_strong(last, webOtaTimestamp());
+}
+
+static bool firmwareUpdateSelected() {
+  const auto *running = esp_ota_get_running_partition(), *boot = esp_ota_get_boot_partition();
+  return running && boot && running->address != boot->address;
+}
+
+static void finishWebOta(const char *error) {
+  ota.setActive(false);
+  if (webOtaRestoreWdt) wdt.enable();
+  if (error) {
+    ESP_LOGE(TAG, "Web OTA failed: %s", error);
+    webUI.wsUpdateWebText("p00_ota_upd_err", error, false);
+    webUI.wsUpdateWebDialog("ota_update_failed_dialog", "open");
+  } else {
+    webUI.wsUpdateOTAprogress("100");
+    webUI.wsUpdateWebDialog("ota_update_done_dialog", "open");
+  }
+}
+
+static void handleWebOta(EspWebUI::otaStatus state, const char *msg) {
+  switch (state) {
+  case EspWebUI::OTA_BEGIN:
+    ota.setActive(true);
+    webOtaRestoreWdt = wdt.isActive();
+    if (webOtaRestoreWdt) wdt.disable();
+    webOtaLastActivity = webOtaTimestamp();
+    break;
+  case EspWebUI::OTA_PROGRESS:
+    if (webOtaLastActivity.load()) webUI.wsUpdateOTAprogress(msg);
+    break;
+  case EspWebUI::OTA_FINISH:
+    if (webOtaLastActivity.exchange(0))
+      finishWebOta(firmwareUpdateSelected() ? nullptr : "OTA boot partition unchanged");
+    break;
+  case EspWebUI::OTA_ERROR:
+    // EspWebUI can report the same error for every remaining upload chunk.
+    if (webOtaLastActivity.exchange(0)) finishWebOta(msg);
+    break;
+  }
+}
+
+static void checkWebOtaTimeout() {
+  // Read activity BEFORE the clock. A callback between the two reads can
+  // otherwise make unsigned elapsed time wrap. Recheck before aborting.
+  uint32_t last = webOtaLastActivity.load();
+  if (last && uint32_t(millis() - last) > OTA_STALL_TIMEOUT &&
+      webOtaLastActivity.compare_exchange_strong(last, 0)) {
+    Update.abort();
+    finishWebOta("upload aborted (timeout)");
+  }
+}
 
 // WebSocket commands are executed on the loop task.
 static bool queueWebCommand(uint32_t clientId, const char *elementID, const char *elementValue) {
@@ -97,31 +159,8 @@ void webUISetup() {
   webUI.setConfigFileSection("km271");
   webUI.setCallbackConfigFileReady([]() { return !ota.isActive(); });
 
-  webUI.setCallbackOta([](EspWebUI::otaStatus otaState, const char *msg) {
-    switch (otaState) {
-    case EspWebUI::OTA_BEGIN:
-      ota.setActive(true);
-      wdt.disable();
-      otaLastActivity = millis();
-      break;
-    case EspWebUI::OTA_PROGRESS:
-      webUI.wsUpdateOTAprogress(msg);
-      otaLastActivity = millis();
-      break;
-    case EspWebUI::OTA_FINISH:
-      ota.setActive(false);
-      wdt.enable();
-      webUI.wsUpdateOTAprogress("100");
-      webUI.wsUpdateWebDialog("ota_update_done_dialog", "open");
-      break;
-    case EspWebUI::OTA_ERROR:
-      ota.setActive(false);
-      wdt.enable();
-      webUI.wsUpdateWebText("p00_ota_upd_err", msg, false);
-      webUI.wsUpdateWebDialog("ota_update_failed_dialog", "open");
-      break;
-    }
-  });
+  Update.onProgress(webOtaProgress);
+  webUI.setCallbackOta(handleWebOta);
 
   webUI.setCallbackUpload([](EspWebUI::uploadStatus uploadState, const char *msg) {
     switch (uploadState) {
@@ -196,20 +235,7 @@ void webUICyclic() {
     else webCallback(msg.elementID, msg.value);
   }
 
-  // Unwind a web OTA that was cut off mid-upload. Without this the watchdog
-  // stays disabled, the web UI keeps showing frozen values that still look
-  // plausible, and every later web OTA fails with "OTA could not begin" -
-  // all silently, and precisely when an update is most needed.
-  if (ota.isActive() && (millis() - otaLastActivity) > OTA_STALL_TIMEOUT) {
-    ESP_LOGE(TAG, "OTA upload stalled - aborting and restoring normal operation");
-    Update.abort();
-    ota.setActive(false);
-    if (!setupMode) {
-      wdt.enable();
-    }
-    webUI.wsUpdateWebText("p00_ota_upd_err", "upload aborted (timeout)", false);
-    webUI.wsUpdateWebDialog("ota_update_failed_dialog", "open");
-  }
+  checkWebOtaTimeout();
 
   // in simulation mode, load simdata and display simModeBar
   if (simulationTimer.delayOn(config.sim.enable && !simulationInit && !setupMode, 5000)) {
