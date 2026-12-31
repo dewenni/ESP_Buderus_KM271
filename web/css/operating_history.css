@@ -1,5 +1,6 @@
 /* The temperature chart and state tracks share the label width. */
 .operating-history {
+  --history-label-width: 178px;
   --ui-rail: color-mix(in srgb, var(--ui-target) 14%, var(--ui-surface));
   --ui-burner: #d89f45;
 }
@@ -23,13 +24,12 @@
 .operating-history input[type=checkbox] { margin:0; width:15px; height:15px; border-radius:3px; accent-color:var(--ui-target); }
 .operating-history .swatch { display:inline-block; width:13px; height:3px; background:var(--series); flex-shrink:0; }
 .operating-history .plot-head { display:flex; justify-content:space-between; flex-wrap:wrap; gap:8px 16px; padding:12px 16px 0; color:var(--ui-muted); font-size:12px; }
-.operating-history .line-key { display:inline-flex; gap:5px; align-items:center; margin-left:12px; }
-.operating-history .line-key::before { content:""; width:18px; border-top:2px solid var(--ui-muted); }
-.operating-history .line-key.target::before { border-top-style:dashed; }
-.operating-history .temperature { display:grid; grid-template-columns:155px minmax(0,1fr); }
+.operating-history .temperature { display:grid; grid-template-columns:var(--history-label-width) minmax(0,1fr); }
 .operating-history .readings { padding:16px 10px 12px 16px; border-right:1px solid var(--ui-border); display:flex; flex-direction:column; gap:12px; justify-content:center; }
-.operating-history .reading-name { display:flex; align-items:center; gap:6px; font-size:12px; }
+.operating-history .reading-name { font-size:12px; }
 .operating-history .reading-values { margin-top:3px; font-size:11px; color:var(--ui-muted); font-variant-numeric:tabular-nums; }
+.operating-history .reading-values::before { content:""; display:inline-block; width:16px; margin-right:5px; vertical-align:middle; border-top:2px solid var(--series); }
+.operating-history .reading-values + .reading-values::before { border-top-style:dashed; }
 .operating-history .reading-values strong { color:var(--pico-color); font-weight:500; font-size:15px; }
 .operating-history .temp-plot { padding:10px 14px 0 0; min-width:0; }
 .operating-history svg { display:block; width:100%; }
@@ -47,11 +47,11 @@
 .operating-history .key.off { background:var(--ui-rail); }
 .operating-history .states { position:relative; }
 .operating-history .burner-overlay { position:absolute; top:0; left:0; width:100%; height:100%; pointer-events:none; }
-.operating-history .state-row { position:relative; z-index:1; display:grid; grid-template-columns:155px minmax(0,1fr); min-height:40px; }
+.operating-history .state-row { position:relative; z-index:1; display:grid; grid-template-columns:var(--history-label-width) minmax(0,1fr); min-height:40px; }
 .operating-history .state-name { display:flex; flex-direction:column; justify-content:center; padding:5px 10px 5px 16px; border-right:1px solid var(--ui-border); font-size:12px; }
 .operating-history .state-name small { font-size:11px; color:var(--ui-muted); }
 .operating-history .state-plot { padding-right:14px; min-width:0; touch-action:pan-y; }
-.operating-history .timeline { margin-left:155px; padding-right:14px; }
+.operating-history .timeline { margin-left:var(--history-label-width); padding-right:14px; }
 .operating-history footer { display:flex; justify-content:space-between; gap:8px 16px; flex-wrap:wrap; padding:12px 16px; border-top:1px solid var(--ui-border); color:var(--ui-muted); font-size:11px; }
 .operating-history .history-status { margin-inline-start:auto; text-align:end; }
 .operating-history .history-status.is-loading { color:light-dark(#87560d, var(--ui-burner)); font-weight:500; }
@@ -59,10 +59,10 @@
 .operating-history [hidden] { display:none; }
 @media(pointer:coarse) { .operating-history .state-head label { min-height:44px; } }
 @media(max-width:480px) {
+    .operating-history { --history-label-width:112px; }
+    .operating-history .reading-values strong { display:block; }
     .operating-history .history-header { padding:16px; }
     .operating-history .history-period { margin-left:0; }
-    .operating-history .temperature,.operating-history .state-row { grid-template-columns:112px minmax(0,1fr); }
-    .operating-history .timeline { margin-left:112px; }
     .operating-history .readings { padding-left:10px; }
     .operating-history .state-name { padding-left:10px; }
     .operating-history .selection { gap:4px 14px; }

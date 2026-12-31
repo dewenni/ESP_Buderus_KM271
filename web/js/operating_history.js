@@ -23,7 +23,8 @@ function initOperatingHistory(charts, language) {
     return el;
   };
   const swatch = () => make("i", "swatch");
-  const series = [0, 1, 3, 4, 5, 2].map(bit => {
+  const outsideBit = 5;
+  const series = [0, 1, 3, 4, outsideBit, 2].map(bit => {
     const chart = charts.find(c => c.bit === bit);
     const choice = make("label"), input = make("input"), name = make("span");
     input.type = "checkbox";
@@ -32,9 +33,8 @@ function initOperatingHistory(charts, language) {
     choice.style.setProperty("--series", colors[bit]);
     choice.append(input, swatch(), name);
     get("history_series").append(choice);
-    const reading = make("div"), heading = make("div", "reading-name"), readingName = make("span");
+    const reading = make("div"), readingName = make("div", "reading-name");
     reading.style.setProperty("--series", colors[bit]);
-    heading.append(swatch(), readingName);
     const labels = [chart.primary, 1 - chart.primary].map(i =>
       chart.fields[i].closest(".dash-reading").querySelector(".dash-reading-label"));
     const values = labels.map(() => {
@@ -42,7 +42,7 @@ function initOperatingHistory(charts, language) {
       line.append(caption, value);
       return { line, caption, value };
     });
-    reading.append(heading, ...values.map(v => v.line));
+    reading.append(readingName, ...values.map(v => v.line));
     get("history_readings").append(reading);
     input.addEventListener("change", () => {
       if (typeof ws !== "undefined" && ws?.readyState === WebSocket.OPEN) {
@@ -86,7 +86,7 @@ function initOperatingHistory(charts, language) {
   let rows = [], seconds = 0, bounds = null, loading = false, cursor = null, geometry = null;
   let selected = [], lanes = [], guides = [];
   const visible = s => getComputedStyle(s.chart.card).display !== "none";
-  const date = timestamp => new Date(timestamp).toLocaleTimeString(language(), { hour: "2-digit", minute: "2-digit" });
+  const date = timestamp => new Date(timestamp).toLocaleTimeString(language(), { hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
   const state = (row, bit) => row && (row[1] & (1 << (bit + 6))) ? Number(!!(row[2] & (1 << bit))) : null;
 
   function bindPointer(svg) {
@@ -112,9 +112,17 @@ function initOperatingHistory(charts, language) {
     updateCursor(Math.max(start, Math.min(end, target)));
   });
 
-  function axis(values, outside) {
-    if (!values.length) return outside ? { min: 0, max: 8, step: 2 } : { min: 0, max: 80, step: 20 };
+  function axis(values, outside, samples) {
+    if (!values.length) return outside ? { min: 0, max: 10, step: 2 } : { min: 0, max: 80, step: 20 };
     const lo = Math.min(...values), hi = Math.max(...values), span = hi - lo;
+    // Anchor the right axis to the last valid actual reading, even while inspecting history.
+    const latest = outside && samples.findLast(row => row[1] & (1 << outsideBit));
+    if (latest) {
+      const current = Math.round(latest[3 + 2 * outsideBit] / 10);
+      const min = Math.min(current - 5, Math.floor(lo));
+      const max = Math.max(current + 5, Math.ceil(hi));
+      return { min, max, step: max - min <= 16 ? 2 : max - min <= 40 ? 5 : 10 };
+    }
     const step = span <= 10 ? 2 : span <= 40 ? 10 : span <= 120 ? 20 : 50;
     return { min: Math.floor((lo - 0.5) / step) * step, max: Math.ceil((hi + 0.5) / step) * step, step };
   }
@@ -131,7 +139,7 @@ function initOperatingHistory(charts, language) {
       s.values.forEach((v, i) => { v.caption.textContent = s.labels[i].textContent + " "; });
     }
     selected = series.filter(s => !s.reading.hidden);
-    const outside = selected.some(s => s.bit === 5);
+    const outside = selected.some(s => s.bit === outsideBit);
     get("history_outside_axis").hidden = !outside;
     const message = loading ? text("history_loading") : !samples.some(r => r[1]) ? text("chart_wait") :
       !selected.length ? text("history_no_selection") : "";
@@ -141,18 +149,23 @@ function initOperatingHistory(charts, language) {
     const height = Math.max(300, selected.length * 61 + 28), top = 20, bottom = height - 28;
     const x = ms => left + (ms - start) * (right - left) / (end - start);
     const scales = [false, true].map(isOutside => axis(selected
-      .filter(s => (s.bit === 5) === isOutside)
+      .filter(s => (s.bit === outsideBit) === isOutside)
       .flatMap(s => bounds ?
         bounds.slice(2 * s.bit, 2 * s.bit + 2).filter(value => value !== null) :
         samples.filter(r => r[1] & (1 << s.bit)).flatMap(r => r.slice(3 + 2 * s.bit, 5 + 2 * s.bit)))
-      .map(value => value / 10), isOutside));
+      .map(value => value / 10), isOutside, samples));
     const y = (bit, value) => {
-      const { min, max } = scales[Number(bit === 5)];
+      const { min, max } = scales[Number(bit === outsideBit)];
       return bottom - (value - min) * (bottom - top) / (max - min);
     };
     geometry = { start, end, left, right, width, x, y, samples };
-    const ticks = width < 300 ? 3 : 5;
-    const tickTimes = Array.from({ length: ticks }, (_, i) => start + (end - start) * i / (ticks - 1));
+    // Keep the rolling window intact and align all tracks to local clock time.
+    const intervals = seconds === 3600 ? [15, 30, 60] : [30, 60, 120, 180, 360];
+    const step = intervals[0] * 60000;
+    const offset = new Date(start).getTimezoneOffset() * 60000;
+    const first = Math.ceil((start - offset) / step) * step + offset;
+    const tickTimes = [];
+    for (let t = first; t <= end; t += step) tickTimes.push(t);
     const resetSvg = (svg, h) => {
       svg.replaceChildren();
       svg.setAttribute("viewBox", `0 0 ${width} ${h}`);
@@ -164,9 +177,9 @@ function initOperatingHistory(charts, language) {
     guides = [];
     scales.forEach(({ min, max, step }, i) => {
       if (i === 1 && !outside) return;
-      if (i === 0 && outside && selected.every(s => s.bit === 5)) return;
+      if (i === 0 && outside && selected.every(s => s.bit === outsideBit)) return;
       for (let value = min; value <= max; value += step) {
-        const py = y(i ? 5 : 0, value);
+        const py = y(i ? outsideBit : 0, value);
         svgNode(chartSvg, "line", { x1: left, x2: right, y1: py, y2: py, class: "grid" });
         svgNode(chartSvg, "text", { x: i ? right + 5 : left - 6, y: py + 4, "text-anchor": i ? "start" : "end" }, value);
       }
@@ -226,8 +239,13 @@ function initOperatingHistory(charts, language) {
         width: x(span.end) - x(span.start), height: bounds.height, fill: "var(--ui-burner)", opacity: 0.22 });
     }
     resetSvg(timeSvg, 27);
-    tickTimes.forEach((t, i) => svgNode(timeSvg, "text", { x: x(t), y: 17,
-      "text-anchor": i === 0 ? "start" : i === tickTimes.length - 1 ? "end" : "middle" }, date(t)));
+    const labelSpacing = Math.max(35, Math.min(50, (right - left) / 2));
+    const labelMinutes = intervals.find(m => (right - left) * m * 60 / seconds >= labelSpacing) ?? intervals.at(-1);
+    for (const t of tickTimes) {
+      const local = new Date(t);
+      if ((local.getHours() * 60 + local.getMinutes()) % labelMinutes) continue;
+      svgNode(timeSvg, "text", { x: Math.min(x(t), width - 18), y: 17, "text-anchor": "middle" }, date(t));
+    }
     updateCursor(cursor ?? samples.at(-1)?.[0] ?? end, cursor === null);
   }
 
