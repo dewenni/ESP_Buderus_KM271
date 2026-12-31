@@ -38,6 +38,16 @@ function initHeatingCircuits() {
     const raw = node.textContent.trim().replace(',', '.');
     return raw && Number.isFinite(Number(raw)) ? Number(raw) : null;
   };
+  // The KM271 snapshot reports the setback type in the device language.
+  // The editable dropdown may already contain an unconfirmed change.
+  const reductionLabel = raw => {
+    switch (raw.trim().toLowerCase()) {
+      case 'abschalt': case 'off': return text('reduct_mode_off');
+      case 'reduziert': case 'fixed': return text('reduct_mode_fixed');
+      case 'raumhalt': case 'room': return text('reduct_mode_room');
+      case 'aussenhalt': case 'außenhalt': case 'outdoors': return text('reduct_mode_outdoors');
+    }
+  };
   const demo = isGitHubPages();
   const online = () => demo || (ws?.readyState === WebSocket.OPEN && /^(verbunden|connected)$/i.test(el('p09_km271_logmode').textContent.trim()));
 
@@ -69,7 +79,7 @@ function initHeatingCircuits() {
       (hc === 1 || value('max_limit') === (current.heatsys === 3 ? 60 : 90)) &&
       current.interp >= 30 && current.interp <= 90 && current.max_temp >= 20 && current.max_temp <= 90 &&
       [...field('heatsys').options].some(opt => Number(opt.value) === current.heatsys);
-    let original = null, lastSeason, selected = 0, position = 0;
+    let original = null, lastSeason, selected = 0, position = null;
 
     // EspWebUI automatically sends every range change and number blur. Keep the
     // comparison and the season selector local until their own Apply action.
@@ -214,16 +224,61 @@ function initHeatingCircuits() {
       plot(preview, -15, 20, selected, lines, markers, reading);
     }
 
+    const operating = find('.hc-operating');
+    function showCurveStatus(active, summer, connected) {
+      const phase = operating.querySelector('.hc-phase');
+      const context = operating.querySelector('.hc-context');
+      const note = el('hc' + hc + '_points');
+      const day = active === 'day', night = active === 'night';
+      phase.hidden = !connected || !active;
+      const icon = phase.querySelector('i');
+      icon.hidden = !day && !night;
+      icon.className = day ? 'i_day' : night ? 'i_night' : '';
+      metric('curvePhase', day ? text('hc_day_mode') : night ? text('hc_night_mode') :
+        active === 'holiday' ? text('hc_holiday_mode') : null);
+
+      const parts = [];
+      if (summer !== null) parts.push(summer ? text('hc_summer_mode') : text('hc_winter_mode'));
+      const room = number(source('room_set')), pump = number(source('pump'));
+      // The room target may be zero when outdoor hold has stopped heating.
+      const reduction = night && summer === false && reductionLabel(source('red_mode').textContent);
+      if (reduction) parts.push(reduction);
+      else if (active && !summer && room > 0) {
+        parts.push(text('hc_room_target') + ' ' + temp(room));
+      }
+      if (pump !== null && pump >= 0 && pump <= 100) parts.push(text('hc_pump_output') + ' ' + pump + ' %');
+      context.hidden = !connected || !parts.length;
+      const status = parts.join(' · ');
+      if (context.textContent !== status) context.textContent = status;
+
+      const hint = summer ? text('hc_summer_note') : active === 'holiday' ? text('hc_holiday_note') :
+        night ? text('hc_night_note') : text('hc_point_note');
+      const description = connected ? hint + ' ' + text('hc_marker_note') : text('hc_offline');
+      if (note.textContent !== description) note.textContent = description;
+    }
+
     function drawActual() {
       if (!actual.clientWidth) return;
       const x = outside(), values = flow(), data = points();
       const lines = [], markers = [];
-      let reading = '';
-      if (!stops().includes(position)) position = 0;
+      // Follow the current outside temperature until a reference point is chosen.
+      const cursor = position ?? x ?? 0;
+      const reading = [];
+      function readout(selector, visible, n, label) {
+        const field = operating.querySelector(selector);
+        field.parentElement.hidden = !visible;
+        if (!visible) return;
+        field.textContent = temp(n);
+        if (label) reading.push(label + ' ' + temp(n));
+      }
+      readout('.hc-probe', true, cursor);
+      const point = data.find(([a]) => a === cursor);
+      readout('.hc-point', !!point, point?.[1], text('hc_point'));
+      readout('.hc-target', cursor === x, values[0], text('hc_flow_target'));
+      readout('.hc-measured', cursor === x, values[1], text('hc_flow_actual'));
       data.forEach(([a,b], i) => {
         if (b === null) return;
         markers.push([a,b,'target']);
-        if (position === a) reading = text('hc_points') + ' ' + temp(b);
         if (!i || data[i-1][1] === null) return;
         const previous = data[i-1];
         lines.push([[previous,[a,b]], 'target', '6 4']);
@@ -232,9 +287,8 @@ function initHeatingCircuits() {
       });
       if (x !== null) {
         values.forEach((v,i) => { if (v !== null) markers.push([x,v,i ? 'accent' : 'text']); });
-        if (position === x) reading += '  ' + text('flow_setpoint') + ' ' + temp(values[0]) + ' · ' + text('flow_temp') + ' ' + temp(values[1]);
       }
-      plot(actual, Math.min(-15,x), Math.max(15,x), position, lines, markers, reading);
+      plot(actual, Math.min(-15,x), Math.max(15,x), cursor, lines, markers, reading.join(' · '));
     }
 
     function plot(node, low, high, cursor, lines, markers, reading) {
@@ -264,7 +318,6 @@ function initHeatingCircuits() {
       }
       node.innerHTML = '<svg width="100%" height="100%" aria-hidden="true">'+svg+'</svg>';
       const label = text('outside_temp') + ' ' + temp(cursor) + ' · ' + (reading || '—');
-      if (node === actual) node.nextElementSibling.textContent = label;
       node.setAttribute('aria-valuetext', label);
       node.setAttribute('aria-valuenow', cursor);
       node.setAttribute('aria-valuemin', node === preview ? low : stops()[0]);
@@ -281,7 +334,10 @@ function initHeatingCircuits() {
           selected = Math.min(20, Math.max(-15, Math.round(x*2)/2));
           find('.hc-editor small').textContent = '';
         }
-        else position = stops().reduce((a,b) => Math.abs(x-b)<Math.abs(x-a)?b:a);
+        else {
+          const nearest = stops().reduce((a,b) => Math.abs(x-b)<Math.abs(x-a)?b:a);
+          position = nearest === outside() ? null : nearest;
+        }
         draw();
       };
       const inspect = e => {
@@ -297,7 +353,10 @@ function initHeatingCircuits() {
         const list = stops();
         if (!delta) select(Number(node.getAttribute(e.key === 'Home' ? 'aria-valuemin' : 'aria-valuemax')));
         else if (model) select(selected + delta/2);
-        else select(list[list.indexOf(position)+delta] ?? position);
+        else {
+          const cursor = Number(node.getAttribute('aria-valuenow'));
+          select(list[list.indexOf(cursor) + delta] ?? cursor);
+        }
       };
       new ResizeObserver(draw).observe(node);
     }
@@ -316,6 +375,7 @@ function initHeatingCircuits() {
       const mode = source('op_mode').textContent;
       metric('mode', /^auto/i.test(mode) ? text('hc_auto') : mode);
       metric('phase', active === 'holiday' ? text('ov1_holiday') : day === null ? null : day ? text('day') : text('night'));
+      showCurveStatus(active, summer, connected);
       metric('season', summer === null ? null : summer ? text('summer') : text('winter'));
       metric('outside', temp(number(el('p07_out_temp'))));
       metric('damped', temp(outside()));
@@ -351,7 +411,7 @@ function initHeatingCircuits() {
     if (hc === 2) watch(el(key('max_limit')));
     for (const k of [...keys,'summer_th']) watch(el(key(k)));
     for (const k of ['op_mode','ov2_day','ov1_holiday','ov2_summer','remotecontrol','room_set','room_temp','ov2_no_con_remote',
-      'ov2_remote_err','ov2_fail_flow_sens','flow_set','flow_act','heat_curve_-10C','heat_curve_0C','heat_curve_10C']) watch(source(k));
+      'ov2_remote_err','ov2_fail_flow_sens','pump','red_mode','flow_set','flow_act','heat_curve_-10C','heat_curve_0C','heat_curve_10C']) watch(source(k));
     for (const id of ['p07_out_temp','p07_out_temp_damped','p09_km271_logmode']) watch(el(id));
     // Localisation also runs on initial configuration and language messages.
     watch(find('[data-i18n=hc_model]'));

@@ -399,30 +399,39 @@
   </table>
   </article>
 </div>
-<article class="card">
-<h2 class="table-header" data-i18n="equipment_heat_curve">
-</h2>
-<div class="hc-split">
-<div>
-<p id="hc2_points" class="hc-note" data-i18n="hc_point_note"></p>
-<table>
-<tbody>
-<tr><td data-i18n="heat_curve_10C"></td><td class="table-value"><span id="p04_hc2_heat_curve_10C"></span><span class="information-unit">°C</span></td>
-</tr>
-<tr><td data-i18n="heat_curve_0C"></td><td class="table-value"><span id="p04_hc2_heat_curve_0C"></span><span class="information-unit">°C</span></td>
-</tr>
-<tr><td data-i18n="heat_curve_-10C"></td><td class="table-value"><span id="p04_hc2_heat_curve_-10C"></span><span class="information-unit">°C</span></td>
-</tr>
-</tbody>
-</table>
-</div>
-<div class="hc-chart">
-  <div class="hc-legend"><span class="hc-base" data-i18n="hc_points"></span><span class="hc-link" data-i18n="hc_between"></span><span class="hc-limit" data-i18n="hc_estimate"></span><span class="hc-set" data-i18n="flow_setpoint"></span><span class="hc-actual" data-i18n="flow_temp"></span></div>
-  <div class="hc-axis"><span data-i18n="hc_flow_axis"></span><span data-i18n="hc_out_axis"></span></div>
-  <div class="hc-plot" tabindex="0" role="slider" aria-labelledby="hc2_points"></div>
-  <div class="hc-reading"></div>
-</div>
-</div>
+<article class="card hc-operating">
+  <h2 class="table-header" id="hc2_operating_title">
+    <span data-i18n="equipment_heat_curve"></span>
+    <span class="hc-phase" hidden><i aria-hidden="true"></i><span data-hc="curvePhase"></span></span>
+  </h2>
+  <div class="hc-context" hidden></div>
+  <div class="hc-split hc-comparison">
+    <div class="hc-view">
+      <div class="hc-metrics">
+        <div><span data-i18n="heat_curve_10C"></span><strong class="table-value"><span id="p04_hc2_heat_curve_10C"></span><span class="information-unit">°C</span></strong></div>
+        <div><span data-i18n="heat_curve_0C"></span><strong class="table-value"><span id="p04_hc2_heat_curve_0C"></span><span class="information-unit">°C</span></strong></div>
+        <div><span data-i18n="heat_curve_-10C"></span><strong class="table-value"><span id="p04_hc2_heat_curve_-10C"></span><span class="information-unit">°C</span></strong></div>
+      </div>
+      <p class="hc-note" id="hc2_points"></p>
+    </div>
+    <div class="hc-chart">
+      <div class="hc-axis">
+        <span data-i18n="hc_flow_axis"></span>
+        <div class="hc-legend">
+          <span class="hc-base" data-i18n="hc_points"></span><span class="hc-link" data-i18n="hc_between"></span><span class="hc-limit" data-i18n="hc_estimate"></span>
+          <div class="hc-flow-legend"><span class="hc-set" data-i18n="hc_flow_target"></span><span class="hc-actual" data-i18n="hc_flow_actual"></span></div>
+        </div>
+      </div>
+      <div class="hc-plot" tabindex="0" role="slider" aria-labelledby="hc2_operating_title" aria-describedby="hc2_points"></div>
+      <div class="hc-readout">
+        <span><span data-i18n="outside_temp"></span> <strong class="hc-probe"></strong></span>
+        <span><span data-i18n="hc_point"></span> <strong class="hc-point"></strong></span>
+        <span><span data-i18n="hc_flow_target"></span> <strong class="hc-target"></strong></span>
+        <span><span data-i18n="hc_flow_actual"></span> <strong class="hc-measured"></strong></span>
+      </div>
+      <span class="hc-x" data-i18n="hc_out_axis"></span>
+    </div>
+  </div>
 </article>
 <div class="hc-pair">
   <article class="card">
