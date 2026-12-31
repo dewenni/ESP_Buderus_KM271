@@ -7,6 +7,7 @@ document.addEventListener("DOMContentLoaded", function () {
   initDashboardStatusIcons();
   initControlSliders();
   initEquipmentPages();
+  initHeatingCircuits();
   initInformationPages();
   initAlarms();
   initDiagnostics();

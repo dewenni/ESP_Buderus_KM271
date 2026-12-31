@@ -167,7 +167,9 @@ node --test tests/equipment_pages.test.cjs
 
 The Python suite includes this check. It executes production navigation/help
 code with a DOM double: local tabs and keyboard navigation, contextual help,
-translated descriptions, close events and no device sends. It does not prove
+translated descriptions, close events and no device sends. It also checks the
+heating model, inverse suggestions, changed command fields and HC2 limits
+when switching heating systems. It does not prove
 browser layout, native touch/focus behavior or controller adoption. See the
 [equipment page guide](../README.md#equipment-pages) for the documented UI.
 Browser rendering and controller adoption require separate practical checks.

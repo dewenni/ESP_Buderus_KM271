@@ -37,19 +37,18 @@
         </header>
 <div class="equipment-tabs" role="tablist" data-equipment-tabs><button type="button" data-ui-local role="tab" id="tab4_settings_tab" aria-controls="tab4_settings" aria-selected="true" data-i18n="settings"></button><button type="button" data-ui-local role="tab" id="tab4_timer_tab" aria-controls="tab4_timer" aria-selected="false" data-i18n="equipment_timer"></button><button type="button" data-ui-local role="tab" id="tab4_values_tab" aria-controls="tab4_values" aria-selected="false" data-i18n="equipment_values"></button><button type="button" data-ui-local role="tab" id="tab4_diagnosis_tab" aria-controls="tab4_diagnosis" aria-selected="false" data-i18n="equipment_diagnosis"></button>
 </div>
+<p class="hc-offline hc-note" data-i18n="hc_offline" hidden></p>
 <section id="tab4_settings" class="equipment-panel" role="tabpanel" aria-labelledby="tab4_settings_tab">
-<div class="control-page" data-connection-required>  <section class="control-section OPT_HC2" aria-labelledby="p02_hc2_heading">
-    <div class="control-section-heading">
-      <h2 id="p02_hc2_heading" data-i18n="heating_circuit_2">
-</h2>
-    </div>
+<div class="control-page OPT_HC2" data-connection-required>
+  <section class="control-section">
+    <h2 class="table-header" data-i18n="hc_program"></h2>
     <div class="control-primary-grid">
       <div class="control-card control-mode-card">
         <div class="dash-main">
           <h3 class="dash-header" id="p02_hc2_opmode_label" data-i18n="opmode"></h3>
           <div class="dash-content">
             <fieldset class="radio-buttons" aria-labelledby="p02_hc2_opmode_label">
-              <input class="button-like" type="radio" id="p02_hc2_opmode_night" name="hc2_opmode" checked >
+              <input class="button-like" type="radio" id="p02_hc2_opmode_night" name="hc2_opmode">
               <label class="button-like-label" for="p02_hc2_opmode_night"><i class="svg i_night" aria-hidden="true"></i><span data-i18n="night"></span></label>
               <input class="button-like" type="radio" id="p02_hc2_opmode_day" name="hc2_opmode" >
               <label class="button-like-label" for="p02_hc2_opmode_day"><i class="svg i_day" aria-hidden="true"></i><span data-i18n="day"></span></label>
@@ -87,25 +86,11 @@
           </div>
         </div>
       </div>
-      <div class="control-card"><div class="dash-main">
-        <button type="button" class="dash-header setting-help" id="p02_hc2_heatsys_help" aria-describedby="p02_hc2_heatsys_help_text" data-ui-local data-setting-help="control_help_heating_system" data-i18n="heating_system"></button><span id="p02_hc2_heatsys_help_text" data-i18n="control_help_heating_system" hidden></span>
-        <div class="dash-content"><select id="p02_hc2_heatsys" aria-labelledby="p02_hc2_heatsys_help" aria-describedby="p02_hc2_heatsys_help_text"><option value="0" data-i18n="chart_off"></option><option value="1" data-i18n="heating_radiator"></option><option value="3" data-i18n="heating_underfloor"></option></select></div>
-      </div></div>
-      <div class="control-card control-compact-card">
-        <div class="dash-main">
-          <button type="button" class="dash-header setting-help" id="p02_hc2_reduct_mode_help" aria-describedby="p02_hc2_reduct_mode_help_text" data-ui-local data-setting-help="control_help_reduction" data-i18n="reduction_mode"></button><span id="p02_hc2_reduct_mode_help_text" data-i18n="control_help_reduction" hidden></span>
-          <div class="dash-content">
-            <select name="p02_hc1_prg" id="p02_hc2_reduct_mode" aria-labelledby="p02_hc2_reduct_mode_help" aria-describedby="p02_hc2_reduct_mode_help_text">
-              <option value="0" data-i18n="reduct_mode_off"></option>
-              <option value="1" data-i18n="reduct_mode_fixed"></option>
-              <option value="2" data-i18n="reduct_mode_room"></option>
-              <option value="3" data-i18n="reduct_mode_outdoors"></option>
-            </select>
-          </div>
-        </div>
-      </div>
     </div>
-    <div class="control-grid control-temperature-grid">
+  </section>
+  <section class="control-section">
+    <h2 class="table-header" data-i18n="hc_targets"></h2>
+    <div class="hc-grid">
       <div class="control-card">
         <div class="dash-main">
           <div class="control-label-row">
@@ -160,61 +145,93 @@
           </div>
         </div>
       </div>
-
-      <div class="control-card">
+    </div>
+    <div class="hc-reduction">
+      <div class="control-card control-compact-card">
         <div class="dash-main">
-          <div class="control-label-row">
-            <button type="button" class="dash-header setting-help" id="p02_hc2_summer_th_help" aria-describedby="p02_hc2_summer_th_help_text" data-ui-local data-setting-help="control_help_summer" data-i18n="control_summer_threshold"></button><span id="p02_hc2_summer_th_help_text" data-i18n="control_help_summer" hidden></span>
-            <div class="control-reading">
-              <span id="p02_hc2_summer_th_txt"></span>
-              <span class="control-unit" data-i18n="info_unit_c"></span>
-            </div>
-          </div>
+          <button type="button" class="dash-header setting-help" id="p02_hc2_reduct_mode_help" aria-describedby="p02_hc2_reduct_mode_help_text" data-ui-local data-setting-help="control_help_reduction" data-i18n="reduction_mode"></button><span id="p02_hc2_reduct_mode_help_text" data-i18n="control_help_reduction" hidden></span>
           <div class="dash-content">
-            <input type="range" class="rangeSlider" data-value-id="p02_hc2_summer_th_txt" id="p02_hc2_summer_th" aria-labelledby="p02_hc2_summer_th_help" aria-describedby="p02_hc2_summer_th_help_text" min="9" max="31" value="9" >
-          </div>
-          <div class="control-scale" aria-hidden="true">
-            <span data-i18n="summer"></span>
-            <span data-i18n="winter"></span>
+            <select id="p02_hc2_reduct_mode" aria-labelledby="p02_hc2_reduct_mode_help" aria-describedby="p02_hc2_reduct_mode_help_text">
+              <option value="0" data-i18n="reduct_mode_off"></option>
+              <option value="1" data-i18n="reduct_mode_fixed"></option>
+              <option value="2" data-i18n="reduct_mode_room"></option>
+              <option value="3" data-i18n="reduct_mode_outdoors"></option>
+            </select>
           </div>
         </div>
       </div>
-      <div class="control-card">
-        <div class="dash-main">
-          <div class="control-label-row">
-            <button type="button" class="dash-header setting-help" id="p02_hc2_frost_prot_th_help" aria-describedby="p02_hc2_frost_prot_th_help_text" data-ui-local data-setting-help="control_help_frost" data-i18n="control_frost_threshold"></button><span id="p02_hc2_frost_prot_th_help_text" data-i18n="control_help_frost" hidden></span>
-            <div class="control-reading">
-              <span id="p02_hc2_frost_prot_th_txt"></span>
-              <span class="control-unit" data-i18n="info_unit_c"></span>
+      <p class="hc-note" data-i18n="hc_reduction"></p>
+    </div>
+  </section>
+  <section class="control-section">
+    <h2 id="hc2_curve_title" class="table-header" data-i18n="hc_curve"></h2>
+    <div class="hc-split hc-comparison">
+      <div>
+        <div class="hc-view">
+          <div class="hc-metrics">
+            <div><span data-i18n="heating_system"></span><strong data-hc="system">—</strong></div>
+            <div><span data-i18n="control_design_temp"></span><strong data-hc="design">—</strong></div>
+            <div><span data-i18n="hc_limit"></span><strong data-hc="limit">—</strong></div>
+          </div>
+          <p class="hc-note" id="hc2_model" data-i18n="hc_model_note"></p>
+          <button type="button" class="hc-edit" data-ui-local data-i18n="hc_edit"></button>
+        </div>
+        <div class="hc-editor" hidden>
+          <div class="control-card"><div class="dash-main">
+            <button type="button" class="dash-header setting-help" id="p02_hc2_heatsys_help" aria-describedby="p02_hc2_heatsys_help_text" data-ui-local data-setting-help="control_help_heating_system" data-i18n="heating_system"></button><span id="p02_hc2_heatsys_help_text" data-i18n="control_help_heating_system" hidden></span>
+            <div class="dash-content"><select data-ui-local id="draft_hc2_heatsys" aria-labelledby="p02_hc2_heatsys_help" aria-describedby="p02_hc2_heatsys_help_text"><option value="0" data-i18n="chart_off"></option><option value="1" data-i18n="heating_radiator"></option><option value="3" data-i18n="heating_underfloor"></option></select></div>
+          </div></div>
+          <div class="control-card">
+            <div class="dash-main">
+              <div class="control-label-row">
+                <button type="button" class="dash-header setting-help" id="p02_hc2_interp_help" aria-describedby="p02_hc2_interp_help_text" data-ui-local data-setting-help="control_help_design" data-i18n="control_design_temp"></button><span id="p02_hc2_interp_help_text" data-i18n="control_help_design" hidden></span>
+                <div class="control-reading">
+                  <span id="p02_hc2_interp_txt"></span>
+                  <span class="control-unit" data-i18n="info_unit_c"></span>
+                </div>
+              </div>
+              <div class="dash-content">
+                <input type="range" class="rangeSlider" data-value-id="p02_hc2_interp_txt" data-ui-local id="draft_hc2_interp" aria-labelledby="p02_hc2_interp_help" aria-describedby="p02_hc2_interp_help_text" min="30" max="90" value="30" >
+              </div>
+              <div class="control-scale" aria-hidden="true">
+                <span>30 °C</span>
+                <span>90 °C</span>
+              </div>
             </div>
           </div>
-          <div class="dash-content">
-            <input type="range" class="rangeSlider" data-value-id="p02_hc2_frost_prot_th_txt" id="p02_hc2_frost_prot_th" aria-labelledby="p02_hc2_frost_prot_th_help" aria-describedby="p02_hc2_frost_prot_th_help_text" min="-20" max="10" value="-20" >
+          <div class="control-card"><div class="dash-main">
+            <div class="control-label-row"><button type="button" class="dash-header setting-help" id="p02_hc2_max_temp_help" aria-describedby="p02_hc2_max_temp_help_text" data-ui-local data-setting-help="control_help_max_temp" data-i18n="hc_limit"></button><span id="p02_hc2_max_temp_help_text" data-i18n="control_help_max_temp" hidden></span><div class="control-reading"><span id="p02_hc2_max_temp_txt"></span><span class="control-unit">°C</span></div></div>
+            <div class="dash-content"><input type="range" class="rangeSlider" data-ui-local id="draft_hc2_max_temp" data-value-id="p02_hc2_max_temp_txt" aria-labelledby="p02_hc2_max_temp_help" aria-describedby="p02_hc2_max_temp_help_text" min="20" max="90" step="1" value="20"></div>
+            <div class="control-scale" aria-hidden="true"><span>20 °C</span><span><span class="hc-ceiling">90</span> °C</span></div>
+          </div></div>
+          <div class="hc-actions hc-calculator">
+            <label for="draft_hc2_flow" data-i18n="hc_desired"></label>
+            <input id="draft_hc2_flow" type="number" min="1" max="110" step="0.5" data-ui-local>
+            <button type="button" class="hc-suggest" data-ui-local data-i18n="hc_suggest"></button>
           </div>
-          <div class="control-scale" aria-hidden="true">
-            <span>-20 °C</span>
-            <span>10 °C</span>
-          </div>
+          <small role="status"></small>
+          <div class="hc-actions"><button type="button" class="hc-apply" data-ui-local data-i18n="wifi_ap_apply"></button><button type="button" class="hc-cancel" data-ui-local data-i18n="timer_cancel"></button></div>
         </div>
+        <small class="hc-feedback" role="status"></small>
       </div>
-      <div class="control-card">
-        <div class="dash-main">
-          <div class="control-label-row">
-            <button type="button" class="dash-header setting-help" id="p02_hc2_interp_help" aria-describedby="p02_hc2_interp_help_text" data-ui-local data-setting-help="control_help_design" data-i18n="control_design_temp"></button><span id="p02_hc2_interp_help_text" data-i18n="control_help_design" hidden></span>
-            <div class="control-reading">
-              <span id="p02_hc2_interp_txt"></span>
-              <span class="control-unit" data-i18n="info_unit_c"></span>
-            </div>
-          </div>
-          <div class="dash-content">
-            <input type="range" class="rangeSlider" data-value-id="p02_hc2_interp_txt" id="p02_hc2_interp" aria-labelledby="p02_hc2_interp_help" aria-describedby="p02_hc2_interp_help_text" min="30" max="90" value="30" >
-          </div>
-          <div class="control-scale" aria-hidden="true">
-            <span>30 °C</span>
-            <span>90 °C</span>
-          </div>
+      <div class="hc-chart">
+        <div class="hc-axis">
+          <span data-i18n="hc_flow_axis"></span>
+          <div class="hc-legend"><span class="hc-base" data-i18n="hc_model"></span><span class="hc-limit" data-i18n="hc_limit"></span><span class="hc-draft" data-i18n="hc_draft"></span></div>
         </div>
+        <div class="hc-plot" tabindex="0" role="slider" aria-labelledby="hc2_curve_title" aria-describedby="hc2_model"></div>
+        <div class="hc-readout">
+          <span><span data-i18n="outside_temp"></span> <strong class="hc-probe"></strong></span>
+          <span><span data-i18n="hc_model"></span> <strong class="hc-result"></strong></span>
+          <span class="hc-change" hidden><span data-i18n="hc_draft"></span> <strong></strong></span>
+        </div>
+        <span class="hc-x" data-i18n="hc_out_axis"></span>
       </div>
+    </div>
+  </section>
+  <section class="control-section">
+    <h2 class="table-header" data-i18n="hc_influence"></h2>
+    <div class="hc-grid">
       <div class="control-card">
         <div class="dash-main">
           <div class="control-label-row">
@@ -229,6 +246,71 @@
           </div>
           <div class="control-scale" aria-hidden="true">
             <span>0 °C</span>
+            <span>10 °C</span>
+          </div>
+        </div>
+      </div>
+      <div class="control-card"><div class="dash-main">
+        <div class="control-label-row"><button type="button" class="dash-header setting-help" id="p02_hc2_temp_offset_help" aria-describedby="p02_hc2_temp_offset_help_text" data-ui-local data-setting-help="control_help_temp_offset" data-i18n="temp_offset"></button><span id="p02_hc2_temp_offset_help_text" data-i18n="control_help_temp_offset" hidden></span><div class="control-reading"><span id="p02_hc2_temp_offset_txt"></span><span class="control-unit">°C</span></div></div>
+        <div class="dash-content"><input type="range" class="rangeSlider" id="p02_hc2_temp_offset" data-value-id="p02_hc2_temp_offset_txt" aria-labelledby="p02_hc2_temp_offset_help" aria-describedby="p02_hc2_temp_offset_help_text" min="-5" max="5" step="0.5" value="0"></div>
+        <div class="control-scale" aria-hidden="true"><span>−5 °C</span><span>5 °C</span></div>
+      </div></div>
+      <div class="hc-metrics">
+        <div><span data-i18n="room_setpoint"></span><strong data-hc="roomSet">—</strong></div>
+        <div><span data-i18n="room_temp"></span><strong data-hc="room">—</strong></div>
+        <div><span data-i18n="remotecontrol"></span><strong data-hc="remote">—</strong></div>
+      </div>
+    </div>
+  </section>
+  <section class="control-section">
+    <h2 class="table-header" data-i18n="hc_protect"></h2>
+    <div class="hc-season-row">
+      <label><span data-i18n="summer_winter"></span>
+        <select class="hc-season" data-ui-local>
+          <option value="auto" data-i18n="hc_auto"></option>
+          <option value="9" data-i18n="hc_summer"></option>
+          <option value="31" data-i18n="hc_winter"></option>
+        </select>
+      </label>
+      <div class="hc-threshold">
+        <div class="control-card">
+          <div class="dash-main">
+            <div class="control-label-row">
+              <button type="button" class="dash-header setting-help" id="p02_hc2_summer_th_help" aria-describedby="p02_hc2_summer_th_help_text" data-ui-local data-setting-help="control_help_summer" data-i18n="control_summer_threshold"></button><span id="p02_hc2_summer_th_help_text" data-i18n="control_help_summer" hidden></span>
+              <div class="control-reading">
+                <span id="p02_hc2_summer_th_txt"></span>
+                <span class="control-unit" data-i18n="info_unit_c"></span>
+              </div>
+            </div>
+            <div class="dash-content">
+              <input type="range" class="rangeSlider" data-value-id="p02_hc2_summer_th_txt" data-ui-local id="draft_hc2_summer_th" aria-labelledby="p02_hc2_summer_th_help" aria-describedby="p02_hc2_summer_th_help_text" min="10" max="30" value="17" >
+            </div>
+            <div class="control-scale" aria-hidden="true">
+              <span>10 °C</span>
+              <span>30 °C</span>
+            </div>
+          </div>
+        </div>
+      </div>
+      <button type="button" class="hc-season-apply" data-ui-local data-i18n="wifi_ap_apply"></button>
+    </div>
+    <small class="hc-season-feedback" role="status"></small>
+    <p class="hc-note" data-i18n="hc_season_note"></p>
+    <div class="hc-pair">
+      <div class="control-card">
+        <div class="dash-main">
+          <div class="control-label-row">
+            <button type="button" class="dash-header setting-help" id="p02_hc2_frost_prot_th_help" aria-describedby="p02_hc2_frost_prot_th_help_text" data-ui-local data-setting-help="control_help_frost" data-i18n="control_frost_threshold"></button><span id="p02_hc2_frost_prot_th_help_text" data-i18n="control_help_frost" hidden></span>
+            <div class="control-reading">
+              <span id="p02_hc2_frost_prot_th_txt"></span>
+              <span class="control-unit" data-i18n="info_unit_c"></span>
+            </div>
+          </div>
+          <div class="dash-content">
+            <input type="range" class="rangeSlider" data-value-id="p02_hc2_frost_prot_th_txt" id="p02_hc2_frost_prot_th" aria-labelledby="p02_hc2_frost_prot_th_help" aria-describedby="p02_hc2_frost_prot_th_help_text" min="-20" max="10" value="-20" >
+          </div>
+          <div class="control-scale" aria-hidden="true">
+            <span>-20 °C</span>
             <span>10 °C</span>
           </div>
         </div>
@@ -251,18 +333,9 @@
           </div>
         </div>
       </div>
-      <div class="control-card"><div class="dash-main">
-        <div class="control-label-row"><button type="button" class="dash-header setting-help" id="p02_hc2_max_temp_help" aria-describedby="p02_hc2_max_temp_help_text" data-ui-local data-setting-help="control_help_max_temp" data-i18n="max_temp"></button><span id="p02_hc2_max_temp_help_text" data-i18n="control_help_max_temp" hidden></span><div class="control-reading"><span id="p02_hc2_max_temp_txt"></span><span class="control-unit">°C</span></div></div>
-        <div class="dash-content"><input type="range" class="rangeSlider" id="p02_hc2_max_temp" data-value-id="p02_hc2_max_temp_txt" aria-labelledby="p02_hc2_max_temp_help" aria-describedby="p02_hc2_max_temp_help_text" min="20" max="90" step="1" value="20"></div>
-        <div class="control-scale" aria-hidden="true"><span>20 °C</span><span><span id="p02_hc2_max_limit">90</span> °C</span></div>
-      </div></div>
-      <div class="control-card"><div class="dash-main">
-        <div class="control-label-row"><button type="button" class="dash-header setting-help" id="p02_hc2_temp_offset_help" aria-describedby="p02_hc2_temp_offset_help_text" data-ui-local data-setting-help="control_help_temp_offset" data-i18n="temp_offset"></button><span id="p02_hc2_temp_offset_help_text" data-i18n="control_help_temp_offset" hidden></span><div class="control-reading"><span id="p02_hc2_temp_offset_txt"></span><span class="control-unit">°C</span></div></div>
-        <div class="dash-content"><input type="range" class="rangeSlider" id="p02_hc2_temp_offset" data-value-id="p02_hc2_temp_offset_txt" aria-labelledby="p02_hc2_temp_offset_help" aria-describedby="p02_hc2_temp_offset_help_text" min="-5" max="5" step="0.5" value="0"></div>
-        <div class="control-scale" aria-hidden="true"><span>−5 °C</span><span>5 °C</span></div>
-      </div></div>
     </div>
   </section>
+  <div hidden><span id="p02_hc2_max_limit"></span><span id="p02_hc2_interp"></span><span id="p02_hc2_heatsys"></span><span id="p02_hc2_max_temp"></span><span id="p02_hc2_summer_th"></span></div>
 </div>
 <div hidden><span id="p04_hc2_night_temp" class="table-value"></span><span id="p04_hc2_day_temp" class="table-value"></span><span id="p04_hc2_op_mode" class="table-value"></span><span id="p04_hc2_hday_temp" class="table-value"></span><span id="p04_hc2_interp" class="table-value"></span><span id="p04_hc2_sw_on_temp" class="table-value">--</span><span id="p04_hc2_sw_off_th" class="table-value">--</span><span id="p04_hc2_red_mode" class="table-value"></span><span id="p04_hc2_summer_th" class="table-value">--</span><span id="p04_hc2_frost_th" class="table-value">--</span>
 </div>
@@ -281,46 +354,57 @@
         </article>
 </section>
 <section id="tab4_values" class="equipment-panel" role="tabpanel" aria-labelledby="tab4_values_tab" hidden>
-<div class="equipment-data">
-<article class="card">
-<h2 class="table-header" data-i18n="room_temp">
-</h2>
-<table>
-<tbody>
-<tr><td data-i18n="room_setpoint"></td><td class="table-value"><span id="p04_hc2_room_set"></span><span class="information-unit">°C</span></td>
-</tr>
-<tr><td data-i18n="room_temp"></td><td class="table-value"><span id="p04_hc2_room_temp"></span><span class="information-unit">°C</span></td>
-</tr>
-</tbody>
-</table>
-</article>
-<article class="card">
-<h2 class="table-header" data-i18n="flow_temp">
-</h2>
-<table>
-<tbody>
-<tr><td data-i18n="flow_setpoint"></td><td class="table-value"><span id="p04_hc2_flow_set"></span><span class="information-unit">°C</span></td>
-</tr>
-<tr><td data-i18n="flow_temp"></td><td class="table-value"><span id="p04_hc2_flow_act"></span><span class="information-unit">°C</span></td>
-</tr>
-</tbody>
-</table>
-</article>
-<article class="card">
-<h2 class="table-header" data-i18n="pump">
-</h2>
-<table>
-<tbody>
-<tr><td data-i18n="mixer"></td><td class="table-value"><span id="p04_hc2_mixer"></span><span class="information-unit">%</span></td>
-</tr>
-<tr><td data-i18n="pump"></td><td class="table-value"><span id="p04_hc2_pump" data-info-state="number"></span><span class="information-unit">%</span></td>
-</tr>
-</tbody>
-</table>
-</article>
+<div class="hc-metrics">
+  <div><span data-i18n="opmode"></span><strong data-hc="mode">—</strong></div>
+  <div><span data-i18n="day_night"></span><strong data-hc="phase">—</strong></div>
+  <div><span data-i18n="summer_winter"></span><strong data-hc="season">—</strong></div>
+  <div><span data-i18n="outside_temp"></span><strong data-hc="outside">—</strong></div>
+  <div><span data-i18n="outside_temp_damped"></span><strong data-hc="damped">—</strong></div>
+</div>
+<div class="hc-grid">
+  <article class="card">
+  <h2 class="table-header" data-i18n="hc_room">
+  </h2>
+  <table>
+  <tbody>
+  <tr><td data-i18n="room_setpoint"></td><td class="table-value"><span id="p04_hc2_room_set"></span><span class="information-unit">°C</span></td>
+  </tr>
+  <tr><td data-i18n="room_temp"></td><td class="table-value"><span id="p04_hc2_room_temp"></span><span class="information-unit">°C</span></td>
+  </tr>
+  </tbody>
+  </table>
+  </article>
+  <article class="card">
+  <h2 class="table-header" data-i18n="hc_flow">
+  </h2>
+  <table>
+  <tbody>
+  <tr><td data-i18n="flow_setpoint"></td><td class="table-value"><span id="p04_hc2_flow_set"></span><span class="information-unit">°C</span></td>
+  </tr>
+  <tr><td data-i18n="flow_temp"></td><td class="table-value"><span id="p04_hc2_flow_act"></span><span class="information-unit">°C</span></td>
+  </tr>
+  </tbody>
+  </table>
+  </article>
+  <article class="card">
+  <h2 class="table-header" data-i18n="hc_pump">
+  </h2>
+  <table>
+  <tbody>
+  <tr><td data-i18n="mixer"></td><td class="table-value"><span id="p04_hc2_mixer"></span><span class="information-unit">%</span></td>
+  </tr>
+  <tr><td data-i18n="pump"></td><td class="table-value"><span id="p04_hc2_pump" data-info-state="number"></span><span class="information-unit">%</span></td>
+  </tr>
+  </tbody>
+  </table>
+  </article>
+</div>
 <article class="card">
 <h2 class="table-header" data-i18n="equipment_heat_curve">
 </h2>
+<div class="hc-split">
+<div>
+<p id="hc2_points" class="hc-note" data-i18n="hc_point_note"></p>
 <table>
 <tbody>
 <tr><td data-i18n="heat_curve_10C"></td><td class="table-value"><span id="p04_hc2_heat_curve_10C"></span><span class="information-unit">°C</span></td>
@@ -331,43 +415,53 @@
 </tr>
 </tbody>
 </table>
+</div>
+<div class="hc-chart">
+  <div class="hc-legend"><span class="hc-base" data-i18n="hc_points"></span><span class="hc-link" data-i18n="hc_between"></span><span class="hc-limit" data-i18n="hc_estimate"></span><span class="hc-set" data-i18n="flow_setpoint"></span><span class="hc-actual" data-i18n="flow_temp"></span></div>
+  <div class="hc-axis"><span data-i18n="hc_flow_axis"></span><span data-i18n="hc_out_axis"></span></div>
+  <div class="hc-plot" tabindex="0" role="slider" aria-labelledby="hc2_points"></div>
+  <div class="hc-reading"></div>
+</div>
+</div>
 </article>
-<article class="card">
-<h2 class="table-header" data-i18n="equipment_optimisation">
-</h2>
-<table>
-<tbody>
-<tr><td data-i18n="off_time_opt_duration"></td><td class="table-value"><span id="p04_hc2_off_time_opt_dur">--</span><span class="information-unit">min</span></td>
-</tr>
-<tr><td data-i18n="on_time_opt_duration"></td><td class="table-value"><span id="p04_hc2_on_time_opt_dur">--</span><span class="information-unit">min</span></td>
-</tr>
-</tbody>
-</table>
-</article>
-<article class="card">
-<h2 class="table-header" data-i18n="equipment_system_data">
-</h2>
-<table>
-<tbody>
-<tr>
-                  <td data-i18n="max_temp"></td>
-                  <td id="p04_hc2_max_temp" class="table-value"></td>
-                </tr>
-<tr>
-                  <td data-i18n="heating_system"></td>
-                  <td id="p04_hc2_heatsys" class="table-value"></td>
-                </tr>
-<tr>
-                  <td data-i18n="temp_offset"></td>
-                  <td id="p04_hc2_temp_offset" class="table-value"></td>
-                </tr>
-<tr>
-                  <td data-i18n="remotecontrol"></td>
-                  <td id="p04_hc2_remotecontrol" class="table-value"></td>
-                </tr>
-</tbody>
-</table>
-</article>
+<div class="hc-pair">
+  <article class="card">
+  <h2 class="table-header" data-i18n="equipment_system_data">
+  </h2>
+  <table>
+  <tbody>
+  <tr>
+                    <td data-i18n="max_temp"></td>
+                    <td id="p04_hc2_max_temp" class="table-value"></td>
+                  </tr>
+  <tr>
+                    <td data-i18n="heating_system"></td>
+                    <td id="p04_hc2_heatsys" class="table-value"></td>
+                  </tr>
+  <tr>
+                    <td data-i18n="temp_offset"></td>
+                    <td id="p04_hc2_temp_offset" class="table-value"></td>
+                  </tr>
+  <tr>
+                    <td data-i18n="remotecontrol"></td>
+                    <td id="p04_hc2_remotecontrol" class="table-value"></td>
+                  </tr>
+  </tbody>
+  </table>
+  </article>
+  <article class="card">
+  <h2 class="table-header" data-i18n="equipment_optimisation">
+  </h2>
+  <table>
+  <tbody>
+  <tr><td data-i18n="off_time_opt_duration"></td><td class="table-value"><span id="p04_hc2_off_time_opt_dur">--</span><span class="information-unit">min</span></td>
+  </tr>
+  <tr><td data-i18n="on_time_opt_duration"></td><td class="table-value"><span id="p04_hc2_on_time_opt_dur">--</span><span class="information-unit">min</span></td>
+  </tr>
+  </tbody>
+  </table>
+  <p class="hc-note" data-i18n="hc_optimization"></p>
+  </article>
 </div>
 </section>
 <section id="tab4_diagnosis" class="equipment-panel" role="tabpanel" aria-labelledby="tab4_diagnosis_tab" hidden>

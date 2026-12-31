@@ -1,0 +1,113 @@
+.heating-circuit [hidden], .heating-circuit .hc-missing > span { display: none !important; }
+.heating-circuit .table-value > span:first-child:empty + .information-unit { display: none; }
+.heating-circuit .table-value > span:first-child:empty::before, .heating-circuit .hc-missing::after { content: "—"; }
+.heating-circuit .control-section, .heating-circuit .equipment-panel > .card { margin: 0 0 1rem; }
+.heating-circuit .control-primary-grid { max-width: none; align-items: end; }
+.heating-circuit .hc-grid, .hc-pair, .hc-split, .hc-reduction, .hc-season-row {
+  display: grid;
+  grid-template-columns: repeat(3,minmax(0,1fr));
+  gap: 1rem 2rem;
+  align-items: start;
+}
+.heating-circuit .equipment-panel > .hc-grid { gap: 1rem; margin-bottom: 1rem; }
+.heating-circuit .hc-grid > .card, .hc-pair > .card { min-width: 0; height: 100%; margin: 0; }
+.hc-pair { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 1rem; }
+.hc-split { grid-template-columns: minmax(0,2fr) minmax(0,3fr); }
+.hc-reduction { grid-template-columns: minmax(0,1fr) minmax(0,2fr); align-items: center; margin-top: 1rem; }
+/* Separate controls that send immediately from the season draft above. */
+.control-page .hc-pair {
+  margin-top: 1.25rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--ui-border);
+}
+.control-page :is(.hc-pair,.hc-grid) { gap: 1.25rem 3rem; }
+.control-page :is(.hc-pair,.hc-grid) > * + * { position: relative; }
+.control-page :is(.hc-pair,.hc-grid) > * + *::before {
+  content: "";
+  position: absolute;
+  inset: .25rem auto .25rem -1.5rem;
+  border-left: 1px solid var(--ui-border);
+}
+.hc-season-row { grid-template-columns: 1fr 1fr auto; align-items: center; }
+.hc-season-row label > span { display: block; margin-bottom: .5rem; }
+.hc-season-row:has(.hc-threshold[hidden]) { display: flex; flex-wrap: wrap; align-items: end; }
+.hc-season-row > label { flex: 1 1 16rem; }
+.hc-season-row label, .hc-actions label { margin: 0; }
+.heating-circuit .hc-note, .hc-axis, .hc-legend, .heating-circuit small {
+  color: var(--ui-muted);
+  font-size: .88rem;
+  line-height: 1.5;
+  margin: .5rem 0;
+}
+.hc-axis, .hc-legend, .hc-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; }
+.hc-axis { justify-content: space-between; font-size: .78rem; }
+.hc-legend { margin-top: .75rem; }
+.hc-legend span::before { content: ""; display: inline-block; vertical-align: middle; width: 1.3rem; margin-right: .4rem; border-top: 2px solid var(--ui-target); }
+.hc-legend .hc-limit::before { border-top: 2px dotted var(--ui-muted); }
+.hc-legend .hc-link::before { border-top-style: dashed; }
+.hc-legend .hc-draft::before { border-color: var(--ui-accent); }
+.hc-legend :is(.hc-set,.hc-actual)::before { width: .6rem; height: .6rem; border: 0; border-radius: 50%; background: var(--ui-text); }
+.hc-legend .hc-actual::before { background: var(--ui-accent); }
+/* Keep the plot's footprint and pointer target stable during live updates. */
+.hc-plot { height: 244px; touch-action: pan-y; cursor: crosshair; overflow-anchor: none; }
+.hc-plot:focus-visible { outline: 2px solid var(--ui-target); }
+.hc-plot svg { display: block; pointer-events: none; fill: var(--ui-muted); font: 12px system-ui; }
+.hc-reading { font-size: .9rem; font-variant-numeric: tabular-nums; min-height: 1.6em; }
+.hc-metrics { display: flex; flex-wrap: wrap; gap: .8rem 2rem; margin-bottom: 1rem; }
+.hc-metrics > div { display: grid; color: var(--ui-muted); font-size: .9rem; gap: .2rem; }
+.hc-metrics strong { color: var(--ui-text); font-size: 1.1rem; font-weight: 500; }
+/* Keep the summary compact so the chart gets the remaining width. */
+.hc-comparison { grid-template-columns: clamp(22rem, 32%, 27rem) minmax(0, 1fr); gap: 1.5rem; }
+.hc-comparison > :first-child { padding-right: 1.5rem; border-right: 1px solid var(--ui-border); align-self: stretch; }
+.hc-view { display: grid; gap: 1.25rem; }
+.hc-view .hc-metrics { display: grid; gap: 0; margin: 0; }
+.hc-view .hc-metrics > div { grid-template-columns: 1fr auto; align-items: baseline; gap: .75rem; padding: .9rem 0; }
+.hc-view .hc-metrics > div + div { border-top: 1px solid var(--ui-border); }
+.hc-view .hc-metrics strong { text-align: right; font-variant-numeric: tabular-nums; }
+.hc-view .hc-note, .hc-comparison :is(.hc-legend,.hc-axis) { margin: 0; }
+.hc-comparison .hc-chart { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: .6rem 1rem; align-items: baseline; align-self: center; }
+.hc-comparison :is(.hc-axis,.hc-plot) { grid-column: 1 / -1; }
+.hc-comparison .hc-axis, .hc-x { color: var(--ui-muted); font-size: .85rem; }
+.hc-readout { display: flex; flex-wrap: wrap; align-items: baseline; gap: .25rem 1.5rem; font-size: .9rem; color: var(--ui-muted); }
+.hc-readout strong { margin-left: .3rem; font-size: 1.05rem; font-weight: 500; font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--ui-text); }
+.hc-change strong, .hc-readout:has(.hc-change[hidden]) .hc-result { color: var(--ui-accent); }
+.hc-editor > .control-card + .control-card, .hc-actions { margin-top: .8rem; }
+.hc-actions { align-items: end; }
+.hc-calculator {
+  display: grid;
+  grid-template-columns: minmax(5rem, 7rem) minmax(0, 1fr);
+  gap: .4rem .75rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--ui-border);
+}
+.hc-calculator label { grid-column: 1 / -1; font-size: .9rem; }
+.hc-calculator .hc-suggest { font-size: .9rem; padding: .5rem; }
+.hc-editor .hc-actions:last-child { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: .75rem; }
+.hc-editor .hc-actions:last-child button { padding-inline: .5rem; }
+.heating-circuit :is(.hc-actions,.hc-season-row,.hc-view) button:not(.setting-help) { width: auto; margin: 0; min-height: 44px; }
+.heating-circuit .control-card:not(.hc-active) .control-reading { color: var(--ui-text); }
+.heating-circuit .hc-active .dash-header { text-decoration: underline solid var(--ui-accent) 2px; }
+@container (min-width: 851px) {
+  .hc-comparison:has(.hc-editor:not([hidden])) .hc-plot { height: 352px; }
+}
+@container (max-width: 850px) {
+  .heating-circuit .hc-grid, .heating-circuit .control-primary-grid, .hc-split, .hc-season-row, .hc-reduction { grid-template-columns: minmax(0,1fr); }
+  .control-page .hc-grid > * + *::before { display: none; }
+  .hc-comparison > :first-child { padding: 0 0 1.25rem; border: 0; border-bottom: 1px solid var(--ui-border); }
+  .hc-view { gap: .8rem; }
+  .hc-view .hc-metrics > div { padding: .6rem 0; }
+  .hc-season-row { justify-items: start; }
+  .hc-season-row > :is(label,div) { width: 100%; }
+}
+@container (max-width: 520px) {
+  .hc-comparison .hc-readout { grid-column: 1 / -1; gap: .2rem 1rem; }
+  .hc-comparison .hc-x { grid-column: 1 / -1; grid-row: 3; text-align: right; }
+  .hc-comparison .hc-legend { font-size: .8rem; }
+  .hc-view .hc-metrics > div { display: flex; justify-content: space-between; flex-wrap: wrap; gap: .2rem .75rem; }
+}
+@container (max-width: 650px) {
+  .hc-pair { grid-template-columns: minmax(0,1fr); }
+  .control-page .hc-pair > * + *::before { display: none; }
+  .control-page .hc-pair > .control-card + .control-card { border-top: 1px solid var(--ui-border); padding-top: 1.25rem; }
+  .heating-circuit .control-section { padding: 1rem; }
+}

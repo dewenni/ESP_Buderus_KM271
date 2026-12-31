@@ -4,32 +4,35 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
 const path = require('node:path');
-test('received underfloor limit constrains the slider without replacing the reported text or sending', () => {
-  const source = {textContent:'60'};
-  const reported = {textContent:'75'};
-  // Native range inputs clamp their thumb when max changes; the separate
-  // received-value text must still describe the actual reported setting.
-  const input = {value:'75',get max() { return this.limit; },set max(value) { this.limit=value; this.value=String(Math.min(Number(this.value),Number(value))); }};
-  let observer;
-  const context = {
-    document: {
-      getElementById: id => id === 'p02_hc2_max_limit' ? source : id === 'p02_hc2_max_temp' ? input : reported,
-      querySelectorAll: () => [],
-    },
-    MutationObserver: class { constructor(callback) { observer=callback; } observe() {} },
-    sendValue: () => assert.fail('Limit update must not transmit'),
-  };
-  vm.createContext(context);
-  const production = fs.readFileSync(path.join(__dirname,'../web/js/user.js'),'utf8');
-  vm.runInContext(production.split('function initMobileNavigation()')[0]+'\ninitControlSliders();',context);
-  assert.equal(input.max,'60');
-  assert.equal(input.value,'60');
-  assert.equal(reported.textContent,'75');
-  source.textContent='90';
-  observer([{target:source}]);
-  assert.equal(input.max,'90');
-  assert.equal(reported.textContent,'75');
+const heating = vm.createContext({});
+vm.runInContext(fs.readFileSync(path.join(__dirname, '../web/js/heating_curve.js'), 'utf8'), heating);
+
+test('model passes through the design point and only suggests attainable values', () => {
+  for (const design of [30, 55, 90]) {
+    assert.equal(heating.modelFlow(design, -10), design);
+    assert.equal(heating.modelFlow(design, 20), 20);
+    assert.equal(heating.suggestDesign(0, heating.modelFlow(design, 0)), design);
+  }
+  assert.equal(heating.suggestDesign(20, 20), null);
+  assert.equal(heating.suggestDesign(10, 90), null);
+  assert.equal(heating.suggestDesign(0, NaN), null);
 });
+
+test('apply changes only the requested fields and respects both reported and proposed underfloor limits', () => {
+  const radiator = {heatsys: 1, max_temp: 75, interp: 55};
+  const floor = {heatsys: 3, max_temp: 60, interp: 55};
+  const changed = (a,b,hc=2) => Array.from(heating.heatingChanges(a,b,hc));
+  assert.deepEqual(changed(radiator,radiator), []);
+  assert.deepEqual(changed(radiator,{...radiator,interp:56}), ['interp']);
+  assert.deepEqual(changed(radiator,{...radiator,interp:91}), []);
+  assert.deepEqual(changed(radiator,floor,1), []);
+  assert.deepEqual(changed(radiator,floor), ['max_temp','heatsys']);
+  assert.deepEqual(changed(radiator,{...floor,max_temp:61}), []);
+  assert.deepEqual(changed(floor,radiator), []);
+  assert.deepEqual(changed(floor,{...radiator,max_temp:60}), ['heatsys']);
+  assert.equal(radiator.max_temp,75);
+});
+
 class Element {
   constructor() { this.attrs = {}; this.listeners = {}; this.dataset = {}; this.style = {}; this.hidden = false; }
   addEventListener(name, callback) { this.listeners[name] = callback; }

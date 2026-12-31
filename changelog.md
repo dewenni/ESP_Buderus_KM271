@@ -1358,6 +1358,11 @@ Use the OTA image for your chip in the WebUI. This patch fits the existing 1,920
 
 # Unreleased
 
+## Heating circuits
+
+- Compare the estimated heating curve with a local draft before sending changes. Choose an outside temperature and a desired flow to get a suggested design temperature.
+- Inspect the three controller points alongside target and actual flow under **Operating values**. Choose automatic or fixed summer/winter operation under **Settings**.
+
 ## KM271 diagnostics
 
 Check the Logamatic connection and traffic counters alongside live messages. Each browser can follow its own log. Pause and sort the system and KM271 logs independently. Both buffers still hold 150 lines each. The combined alarm and information mode now includes active alarms.

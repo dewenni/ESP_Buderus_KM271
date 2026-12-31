@@ -238,9 +238,19 @@ Die Informationsseiten trennen Konfiguration, aktuelle Werte und Betriebszustän
 
 ### Heizkreise
 
-HK1 und HK2 besitzen die Tabs **Einstellungen, Timer, Betriebswerte und Diagnose**. Unter Einstellungen lassen sich unter anderem Betriebsart, Programm, Urlaubstage, Temperaturen, Heizsystem und Absenkungsart ändern. Betriebswerte zeigen die gemeldeten Temperaturen, Heizkennlinie und weitere Regelungsdaten; Diagnose zeigt Betriebs- und Fehlerzustände. Erläuterungen zu Einstellungen erscheinen bei Mauszeiger, Tastaturfokus oder Antippen der Beschriftung.
+Unter **Einstellungen** sind die Vorgaben für HK1 und HK2 in fünf Gruppen aufgeteilt. Die markierte Raumtemperatur folgt der gemeldeten Tag-, Nacht- oder Urlaubsphase. Tippe auf die unterstrichenen Beschriftungen, um die Erläuterungen zu lesen.
 
-<img src="Doc/weubui_hc1.png" alt="Heizkreis 1: Konfiguration, aktuelle Werte und Betriebszustände" width="750">
+**Heizkennlinie bearbeiten** öffnet den Vergleich. Die Kurve ist eine Näherung aus der Auslegungstemperatur. Die gepunktete Linie zeigt die Vorlaufgrenze. Wähle im Diagramm mit Maus, Touch oder Pfeiltasten eine Außentemperatur. Mit dem gewünschten Vorlauf an diesem Punkt kannst du dir eine Auslegung vorschlagen lassen. Bei +20 °C laufen die Modellkurven zusammen.
+
+**Abbrechen** verwirft den Entwurf. **Übernehmen** sendet die geänderten Werte einzeln. Prüfe anschließend die Rückmeldung, da der Regler die Befehle unabhängig verarbeitet. Bei Fußbodenheizung ist die Vorlaufgrenze für HK2 auf höchstens 60 °C einstellbar. Nach dem Wechsel auf Heizkörper ist ein höherer Wert erst nach der Rückmeldung wählbar.
+
+Für **Sommer/Winter** wählst du Automatisch (10–30 °C), Sommer fest oder Winter fest und bestätigst mit **Übernehmen**. Die übrigen Einstellungen wie Tagtemperatur und Betriebsart wirken weiterhin direkt.
+
+<img src="Doc/weubui_hc1.png" alt="HK1 mit Raum-Sollwerten, Modellkurve und Schutzgrenzen" width="750">
+
+Unter **Betriebswerte** stammen die drei Stützpunkte bei −10, 0 und +10 °C vom Regler. Gestrichelte Linien verbinden benachbarte Punkte, gepunktete Linien zeigen Schätzungen bis ±15 °C. Vorlauf-Soll und -Ist sind bei der gedämpften Außentemperatur markiert. Fehlende Werte bleiben offen. **Timer** öffnet das Wochenprogramm, **Diagnose** zeigt Betriebs- und Fehlerzustände.
+
+<img src="Doc/weubui_hc_values.png" alt="Gemeldete Kennlinie und Vorlauftemperaturen von HK1" width="750">
 
 #### Wochenprogramm
 

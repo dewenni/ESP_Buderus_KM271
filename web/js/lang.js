@@ -2,6 +2,39 @@
 // localization texts
 // --------------------------------------
 const user_translations = {
+  hc_offline: { de: "Keine Verbindung zur Regelung. Angezeigte Werte können veraltet sein.", en: "Controller disconnected. Displayed values may be out of date." },
+  hc_lower_limit: { de: "Beim Übernehmen wird auch die Vorlaufgrenze gesenkt. Wert vor dem Senden prüfen.", en: "Applying this change also lowers the flow limit. Check its value before sending." },
+  hc_on: { de: "An", en: "On" },
+  hc_program: { de: "Betriebsart und Zeitprogramm", en: "Operating mode and schedule" },
+  hc_targets: { de: "Raum-Sollwerte und Absenkung", en: "Room setpoints and setback" },
+  hc_reduction: { de: "Abschalt pausiert die Heizung. Reduziert verwendet den Nachtwert. Außenhalt berücksichtigt die Außentemperatur, Raumhalt den Raumfühler der Fernbedienung.", en: "Off pauses heating. Reduced uses the night setpoint. Outdoor hold uses the outside temperature. Room hold requires the remote control’s room sensor." },
+  hc_curve: { de: "Heizkennlinie und Vorlaufgrenze", en: "Heating curve and flow limit" },
+  hc_influence: { de: "Raumeinfluss und Temperaturabgleich", en: "Room influence and temperature adjustment" },
+  hc_protect: { de: "Sommer/Winter und Schutzgrenzen", en: "Summer/winter and protection thresholds" },
+  hc_auto: { de: "Automatisch", en: "Automatic" },
+  hc_summer: { de: "Sommer fest", en: "Always summer" },
+  hc_winter: { de: "Winter fest", en: "Always winter" },
+  hc_season_note: { de: "Im Automatikbetrieb pausiert die Raumheizung oberhalb der Sommergrenze. Maßgeblich ist die gedämpfte Außentemperatur.", en: "In automatic mode, space heating pauses when the damped outside temperature exceeds the summer threshold." },
+  hc_edit: { de: "Heizkennlinie bearbeiten", en: "Edit heating curve" },
+  hc_desired: { de: "Gewünschter Vorlauf (°C)", en: "Desired flow (°C)" },
+  hc_suggest: { de: "Auslegung vorschlagen", en: "Suggest design temperature" },
+  hc_unreachable: { de: "Anderen Vorlauf oder kälteren Außenwert wählen.", en: "Choose another flow temperature or a lower outside temperature." },
+  hc_stale: { de: "Entwurf verworfen. Verbindung und Reglerwerte prüfen.", en: "Draft discarded. Check the connection and controller values." },
+  hc_sent: { de: "Befehl gesendet. Rückmeldung am Regler prüfen.", en: "Command sent. Check the values on the controller." },
+  hc_model: { de: "Modell", en: "Model" },
+  hc_limit: { de: "Vorlaufgrenze", en: "Flow limit" },
+  hc_draft: { de: "Entwurf", en: "Draft" },
+  hc_flow_axis: { de: "Vorlauf (°C)", en: "Flow (°C)" },
+  hc_out_axis: { de: "Außen (°C)", en: "Outside (°C)" },
+  hc_model_note: { de: "Näherung aus der Auslegung ohne Raumeinfluss und Offset. Zum Ablesen tippen oder die Pfeiltasten verwenden.", en: "Estimate based on design temperature, excluding room influence and offset. Tap or use the arrow keys to inspect." },
+  hc_points: { de: "Reglerpunkte", en: "Controller points" },
+  hc_between: { de: "Interpoliert", en: "Interpolated" },
+  hc_estimate: { de: "Geschätzt", en: "Estimated" },
+  hc_point_note: { de: "Der Regler meldet drei Stützpunkte. Die zusätzlichen Marker zeigen Vorlauf-Soll und -Ist bei der gedämpften Außentemperatur.", en: "The controller reports three points. Additional markers show target and actual flow at the damped outside temperature." },
+  hc_room: { de: "Raumtemperatur", en: "Room temperature" },
+  hc_flow: { de: "Vorlauftemperatur", en: "Flow temperature" },
+  hc_pump: { de: "Pumpe und Mischer", en: "Pump and mixer" },
+  hc_optimization: { de: "Die Optimierung verschiebt die Schaltzeiten gegenüber dem Zeitprogramm.", en: "Optimisation shifts switching times relative to the schedule." },
   diagnostics: {"de": "Diagnose", "en": "Diagnostics"},
   system_log: {"de": "Systemlog", "en": "System log"},
   crash_short: {"de": "Abstürze", "en": "Crashes"},
@@ -99,7 +132,7 @@ const user_translations = {
   help_setup_hint: {"de": "Netzwerk, Module und GPIO", "en": "Network, modules and GPIO"},
   help_operation: {"de": "Heizung bedienen und Werte verstehen", "en": "Operate the heating and understand readings"},
   help_dashboard: {"de": "Das Dashboard zeigt die konfigurierten Heizkreise, Warmwasser, Brenner und optionalen Sensoren. Der Punkt im Header zeigt nur die WebSocket-Verbindung zwischen Browser und ESP, nicht die Verbindung zur Logamatic oder zum MQTT-Broker.", "en": "The dashboard shows configured heating circuits, hot water, burner and optional sensors. The header dot indicates only the browser-to-ESP WebSocket connection, not the connection to the Logamatic or MQTT broker."},
-  help_controls: {"de": "Betriebsart, Temperaturen und weitere Parameter direkt auf der jeweiligen Anlagenseite unter Einstellungen ändern. Die Konfigurationsanzeige wird nach Bestätigung des Schreibbefehls aktualisiert. Erklärungen erscheinen beim Überfahren der Einstellung oder beim Antippen ihrer Beschriftung. Der Ölzähler wird in den Geräteeinstellungen gesetzt.", "en": "Change operating mode, temperatures and other parameters under Settings on each equipment page. Configuration values update after the write command is acknowledged. Hover over a setting or tap its label for an explanation. Set the oil meter in the device settings."},
+  help_controls: {"de": "Betriebsart, Temperaturen und weitere Parameter direkt auf der jeweiligen Anlagenseite unter Einstellungen ändern. Bei Heizkennlinie und Sommer/Winter sendet erst Übernehmen die Änderungen. Die Modellkurve zeigt eine Näherung. Die gemeldeten Stützpunkte stehen unter Betriebswerte. Erklärungen erscheinen beim Überfahren der Einstellung oder beim Antippen ihrer Beschriftung. Der Ölzähler wird in den Geräteeinstellungen gesetzt.", "en": "Change operating mode, temperatures and other parameters under Settings on each equipment page. For the heating curve and summer/winter mode, choose Apply to send changes. The model is an estimate. Operating values shows the reported points. Hover over a setting or tap its label for an explanation. Set the oil meter in the device settings."},
   help_weekly: {"de": "Unter Heizkreis 1/2 einen Zeitbalken zum Bearbeiten antippen oder über Plus eine Heizzeit hinzufügen. Speichern im Dialog überträgt die Änderung direkt an die Logamatic; Abbrechen verwirft die Eingabe. Die Programmauswahl wird dabei nicht geändert.", "en": "On Heating Circuit 1/2, select a time bar to edit or use Plus to add a heating period. Save in the dialog sends the change directly to the Logamatic; Cancel discards the input. The program selection remains unchanged."},
   help_trends: {"de": "Das Dashboard zeigt eine Stunde pro Trend, die Seite Verlauf bis zu sechs Stunden im Minutenraster. Der Verlauf liegt im RAM des ESP, wird beim Öffnen und nach Wiederverbindung geladen und geht bei einem ESP-Neustart verloren. Schwach gezeichnete Verbindungen über Lücken sind keine zusätzlichen Messwerte.", "en": "The dashboard shows one hour per trend. The History page shows up to six hours at one-minute intervals. History is held in ESP RAM, loaded on page opening and reconnection, and lost after an ESP restart. Faint connections across gaps are not additional measurements."},
   help_setup_title: {"de": "Ersteinrichtung und Einstellungen", "en": "Initial setup and settings"},
@@ -236,15 +269,15 @@ const user_translations = {
   control_design_temp: { de: "Auslegungstemperatur", en: "Design temperature" },
   control_help_program: { de: "Wählt das Zeitprogramm der Logamatic für den Automatikbetrieb. „Eigen“ verwendet das individuelle Programm der Regelung; die übrigen Einträge sind deren vordefinierte Programme. Die Schaltzeiten werden hier nicht bearbeitet.", en: "Selects the Logamatic schedule for automatic operation. Custom uses the controller’s individual program; the other entries are its predefined programs. Switching times are not edited here." },
   control_help_holiday_days: { de: "Dauer des Urlaubsbetriebs: 0–99 Tage. Die Logamatic verringert den Wert täglich um einen Tag. 0 bedeutet keinen laufenden Urlaubszeitraum. Die zugehörige Temperatur wird separat eingestellt.", en: "Holiday operation duration: 0–99 days. The Logamatic decreases the value by one each day. 0 means no active holiday period. Its temperature is set separately." },
-  control_help_reduction: { de: "Bestimmt die Betriebsweise während der Absenkzeiten: Abschalt, Reduziert, Raumhalt oder Aussenhalt. Raumhalt berücksichtigt die Raumtemperatur, Aussenhalt die Außentemperatur. Die tatsächliche Wirkung hängt von der Ausstattung und Konfiguration der Logamatic ab.", en: "Selects operation during setback periods: Off, Reduced, Room hold or Outdoor hold. Room hold uses room temperature; Outdoor hold uses outdoor temperature. Actual behavior depends on the Logamatic equipment and configuration." },
+  control_help_reduction: { de: "Bestimmt die Betriebsweise während der Absenkzeiten: Abschalt, Reduziert, Raumhalt oder Außenhalt. Raumhalt berücksichtigt die Raumtemperatur, Außenhalt die Außentemperatur. Die tatsächliche Wirkung hängt von der Ausstattung und Konfiguration der Logamatic ab.", en: "Selects operation during setback periods: Off, Reduced, Room hold or Outdoor hold. Room hold uses room temperature; Outdoor hold uses outdoor temperature. Actual behavior depends on the Logamatic equipment and configuration." },
   control_help_day: { de: "Raum-Solltemperatur für den Tagbetrieb: 10–30 °C in Schritten von 0,5 °C. Es handelt sich nicht um die Vorlauftemperatur. Der Wert beeinflusst die Heizungsregelung auch über die Heizkennlinie.", en: "Room temperature setpoint for day operation: 10–30 °C in 0.5 °C steps. This is not the flow temperature. The value also affects heating control through the heating curve." },
   control_help_night: { de: "Raum-Solltemperatur für den Nacht- bzw. reduzierten Betrieb: 10–30 °C in Schritten von 0,5 °C. Ob und wie geheizt wird, hängt zusätzlich von der Absenkungsart ab.", en: "Room temperature setpoint for night or reduced operation: 10–30 °C in 0.5 °C steps. Heating behavior also depends on the selected reduction mode." },
   control_help_holiday_temp: { de: "Raum-Solltemperatur während des eingestellten Urlaubszeitraums: 10–30 °C in Schritten von 0,5 °C. Die Dauer wird über Urlaubstage festgelegt.", en: "Room temperature setpoint during the selected holiday period: 10–30 °C in 0.5 °C steps. Set its duration using Holiday days." },
-  control_help_summer: { de: "Außentemperaturgrenze für die Sommer-/Winterumschaltung. 10–30 °C: temperaturabhängige Umschaltung. Die Randstellungen sind Sonderwerte: 9 = dauerhaft Sommer, 31 = dauerhaft Winter.", en: "Outdoor temperature threshold for summer/winter switching. 10–30 °C: temperature-dependent switching. The end positions are special values: 9 = permanent summer, 31 = permanent winter." },
+  control_help_summer: { de: "Bei Automatisch kannst du die Umschaltgrenze zwischen 10 und 30 °C wählen. Sommer fest und Winter fest bleiben unabhängig von der Außentemperatur aktiv.", en: "Automatic lets you select a threshold from 10 to 30 °C. Always summer and Always winter ignore outside temperature." },
   control_help_frost: { de: "Temperaturschwelle für den Frostschutz des Heizkreises: −20 bis +10 °C in Schritten von 1 °C.", en: "Temperature threshold for heating-circuit frost protection: −20 to +10 °C in 1 °C steps." },
   control_help_design: { de: "Auslegungstemperatur der Heizkennlinie: 30–90 °C in Schritten von 1 °C. Sie beschreibt die Auslegung des Vorlaufs und ist keine Raum-Solltemperatur.", en: "Heating curve design temperature: 30–90 °C in 1 °C steps. It describes the flow temperature design point, not a room temperature setpoint." },
   control_help_switch_on: { de: "Aufschalttemperatur des Heizkreises: 0–10 °C in Schritten von 1 °C. Dieser Parameter wird direkt an die Logamatic übertragen; seine genaue Wirkung richtet sich nach der verwendeten Regelung und deren Konfiguration.", en: "Heating-circuit switch-on temperature: 0–10 °C in 1 °C steps. This parameter is sent directly to the Logamatic; its exact effect depends on the controller and its configuration." },
-  control_help_switch_off: { de: "Außentemperaturschwelle für die Absenkungsart Aussenhalt: −20 bis +10 °C in Schritten von 1 °C. Der Wert gehört zur außentemperaturabhängigen Absenkung.", en: "Outdoor temperature threshold for Outdoor hold reduction: −20 to +10 °C in 1 °C steps. This value belongs to outdoor-temperature-dependent setback operation." },
+  control_help_switch_off: { de: "Außentemperaturschwelle für die Absenkungsart Außenhalt: −20 bis +10 °C in Schritten von 1 °C. Der Wert gehört zur außentemperaturabhängigen Absenkung.", en: "Outdoor temperature threshold for Outdoor hold reduction: −20 to +10 °C in 1 °C steps. This value belongs to outdoor-temperature-dependent setback operation." },
   control_help_ww_temp: { de: "Solltemperatur für das Warmwasser: 30–60 °C in Schritten von 1 °C. Die aktuelle Speichertemperatur wird separat im Dashboard angezeigt.", en: "Hot-water setpoint: 30–60 °C in 1 °C steps. The current tank temperature is displayed separately on the dashboard." },
   control_help_circulation: { de: "Ansteuerung der Warmwasser-Zirkulationspumpe. 0 = AUS; 1–6 = Anzahl der Zyklen pro Stunde; 7 = EIN. Die Zahlen 1–6 sind keine Temperaturwerte.", en: "Hot-water circulation pump control. 0 = OFF; 1–6 = cycles per hour; 7 = ON. Values 1–6 are not temperatures." },
   control_help_oil_feedback: { de: "„Setzen“ überträgt den eingegebenen Zählerstand. Der Istwert daneben zeigt den vom ESP bestätigten Stand in Litern; er wird erst mit dessen Rückmeldung aktualisiert.", en: "Set sends the entered meter reading. The actual value beside it shows the reading confirmed by the ESP in liters and updates only after its response." },
@@ -513,11 +546,11 @@ const user_translations = {
     en: "family",
   },
   hc_prg_early: {
-    de: "Frueh",
+    de: "Früh",
     en: "early",
   },
   hc_prg_late: {
-    de: "Spaet",
+    de: "Spät",
     en: "late",
   },
   hc_prg_am: {
@@ -745,7 +778,7 @@ const user_translations = {
     en: "room",
   },
   reduct_mode_outdoors: {
-    de: "Aussenhalt",
+    de: "Außenhalt",
     en: "outdoors",
   },
   night_temp: {
@@ -757,7 +790,7 @@ const user_translations = {
     en: "day temp",
   },
   holiday_temp: {
-    de: "Urlaubtemperatur",
+    de: "Urlaubstemperatur",
     en: "holiday temp",
   },
   max_temp: {
@@ -769,8 +802,8 @@ const user_translations = {
     en: "switch on temperature",
   },
   switch_off_threshold: {
-    de: "Aussenhalt ab",
-    en: "switch off threshold",
+    de: "Außenhalt ab",
+    en: "Outdoor hold threshold",
   },
   reduction_mode: {
     de: "Absenkungsart",
@@ -778,7 +811,7 @@ const user_translations = {
   },
   heating_system: {
     de: "Heizsystem",
-    en: "heating system",
+    en: "Heating system",
   },
   temp_offset: {
     de: "Raumtemperaturabgleich",
@@ -902,7 +935,7 @@ const user_translations = {
   },
   flow_temp: {
     de: "Vorlaufisttemperatur",
-    en: "Flow temp",
+    en: "Actual flow",
   },
   room_setpoint: {
     de: "Raumsolltemperatur",
@@ -910,7 +943,7 @@ const user_translations = {
   },
   room_temp: {
     de: "Raumisttemperatur",
-    en: "Room temp",
+    en: "Actual room temperature",
   },
   off_time_opt_duration: {
     de: "Ausschaltoptimierung",
@@ -921,16 +954,16 @@ const user_translations = {
     en: "Mixer",
   },
   heat_curve_10C: {
-    de: "Heizkennlinie 10 Grad",
-    en: "Heat curve 10C",
+    de: "Bei +10 °C außen",
+    en: "At +10 °C outside",
   },
   heat_curve_0C: {
-    de: "Heizkennlinie 0 Grad",
-    en: "Heat curve 0C",
+    de: "Bei 0 °C außen",
+    en: "At 0 °C outside",
   },
   "heat_curve_-10C": {
-    de: "Heizkennlinie -10 Grad",
-    en: "Heat curve -10C",
+    de: "Bei −10 °C außen",
+    en: "At −10 °C outside",
   },
   ov1_auto: {
     de: "Automatik",

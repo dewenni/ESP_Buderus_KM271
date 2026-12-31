@@ -236,9 +236,19 @@ The information pages separate configuration, current values and operating state
 
 ### Heating circuits
 
-HC1 and HC2 have **Settings, Timer, Operating values and Diagnostics** tabs. Settings provides controls for operating mode, program, holiday days, temperatures, heating system and setback mode. Operating values shows reported temperatures, heating curves and other controller data; Diagnostics shows operating and fault states. Setting help appears on hover, keyboard focus or tapping the label.
+The **Settings** tab groups the controls for HC1 and HC2 into five sections. The highlighted room setpoint follows the reported day, night or holiday phase. Tap an underlined label for more information.
 
-<img src="Doc/weubui_hc1-en.png" alt="Heating circuit 1: configuration, current values and operating states" width="750">
+Select **Edit heating curve** to compare settings. The model estimates flow from the design temperature. The dotted line shows the flow limit. Use a mouse, touch or the arrow keys to select an outside temperature. Enter the desired flow at that point and choose **Suggest design temperature**. At +20 °C all model curves converge.
+
+**Cancel** discards your draft. **Apply** sends each changed value separately. Check the reported settings afterwards because the controller processes each command independently. The HC2 flow limit is capped at 60 °C for underfloor heating. After switching to radiators, wait for the updated configuration before selecting a higher limit.
+
+For **Summer/winter**, select Automatic (10–30 °C), Always summer or Always winter and choose **Apply**. Other settings such as day temperature and operating mode still send changes immediately.
+
+<img src="Doc/weubui_hc1-en.png" alt="HC1 room setpoints, model curve and protection thresholds" width="750">
+
+**Operating values** shows the three points reported by the controller at −10, 0 and +10 °C. Dashed lines interpolate between adjacent points. Dotted extensions estimate the curve out to ±15 °C. Target and actual flow are marked at the damped outside temperature. Missing values remain blank. **Timers** opens the weekly program. **Diagnostics** shows operating and fault states.
+
+<img src="Doc/weubui_hc_values-en.png" alt="Reported HC1 heating curve and flow temperatures" width="750">
 
 #### Weekly program
 
