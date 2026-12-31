@@ -885,9 +885,30 @@
                 </div>
               </div>
 </details>
+<hr />
+<details name="settings-device">
+              <summary data-i18n="simulation"></summary>
+              <div class="section-header">
+                <label for="cfg_sim_enable" data-i18n="activate"></label>
+                <div class="switch-container">
+                  <input
+                    name="simulation_enable"
+                    type="checkbox"
+                    role="switch"
+                    hideOpt="OPT_SIM"
+                    id="cfg_sim_enable" />
+                </div>
+              </div>
+              <br />
+              <button
+                id="p12_btn_simdata"
+                class="OPT_SIM"
+                data-i18n="generate_simdata"
+                style="width: 100%; margin-bottom: 10px"></button>
+            </details>
         </section>
-        <section id="p12_settings_maintenance" class="settings-panel" data-settings-group="maintenance" data-settings-label="settings_maintenance">
-          <h2 data-i18n="settings_maintenance"></h2>
+        <section id="p12_settings_maintenance" class="settings-panel" data-settings-group="maintenance" data-settings-label="settings_security">
+          <h2 data-i18n="settings_security"></h2>
 <details name="settings-maintenance">
               <summary data-i18n="access"></summary>
               <div class="section-header">
@@ -920,46 +941,10 @@
                 </div>
               </div>
             </details>
-<hr />
-<details name="settings-maintenance" id="p12_crash_panel" data-connection-required>
-  <summary data-i18n="crash_title"></summary>
-  <p data-i18n="crash_hint"></p>
-  <p id="p12_crash_status" role="status" aria-live="polite"></p>
-  <pre id="p12_crash_summary" hidden style="white-space: pre-wrap; overflow-wrap: anywhere"></pre>
-  <div class="tools-actions">
-    <button type="button" data-ui-local id="p12_crash_info" data-i18n="crash_info"></button>
-    <button type="button" data-ui-local id="p12_crash_download" data-i18n="crash_download" disabled></button>
-    <button type="button" data-ui-local id="p12_crash_erase" data-i18n="crash_erase" disabled></button>
-  </div>
-</details>
-<hr />
-<details name="settings-maintenance">
-              <summary data-i18n="simulation"></summary>
-              <div class="section-header">
-                <label for="simulation_enable" data-i18n="activate"></label>
-                <div class="switch-container">
-                  <input
-                    name="simulation_enable"
-                    type="checkbox"
-                    role="switch"
-                    hideOpt="OPT_SIM"
-                    id="cfg_sim_enable" />
-                </div>
-              </div>
-              <br />
-              <button
-                id="p12_btn_simdata"
-                class="OPT_SIM"
-                data-i18n="generate_simdata"
-                style="width: 100%; margin-bottom: 10px"></button>
-            </details>
         </section>
-        <div class="settings-actions">
-<button
-              id="p12_btn_restart"
-              data-i18n="restart"
-              onclick="restartFunction()"
-              style="width: 100%; margin-bottom: 10px"></button>
+        <div class="settings-actions restart-actions" id="settings_restart" hidden>
+          <p data-i18n="restart_settings_hint"></p>
+          <button type="button" id="p12_btn_restart" data-ui-local data-i18n="restart_controller"></button>
         </div>
       </div>
     </div>

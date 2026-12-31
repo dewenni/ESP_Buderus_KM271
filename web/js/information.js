@@ -33,6 +33,12 @@ function initInformationPages() {
     if (enabled) enabled.addEventListener('change', update);
     if (disabledSource) watch(disabledSource, update);
   });
+  // Reuse the System page values, including the KM271 log-mode handshake.
+  document.querySelectorAll('[data-km271-value]').forEach(field => {
+    const source = document.getElementById(field.dataset.km271Value);
+    watch(source, () => { field.textContent = source.textContent || '—'; });
+    window.addEventListener('webui:disconnected', () => { field.textContent = '—'; });
+  });
   document.querySelectorAll('[data-info-meter]').forEach(meter => {
     const source = document.getElementById(meter.dataset.infoMeter);
     watch(source, () => {
@@ -61,4 +67,155 @@ function initInformationPages() {
       }
     });
   });
+}
+
+// Config backups keep the last mode and recording state separately.
+function updateUIcallbackSelect(id, value) {
+  const get = name => document.getElementById(name);
+  if (id === 'cfg_logger_level') {
+    get(id).value = get('cfg_logger_system').value === 'false' ? '0' : String(value || 4);
+  }
+  if (id === 'cfg_logger_filter' && (value === 5 || get('cfg_logger_enable').value === 'false')) {
+    get(id).value = '-1';
+  }
+}
+
+function initDiagnostics() {
+  const get = id => document.getElementById(id);
+  const page = get('tab10'), log = get('p10_log_view'), crash = get('p12_crash_panel');
+  const buttons = page.querySelectorAll('[data-diagnostic]');
+  const refreshCrash = initCrashDiagnostics();
+  const output = get('p10_log_output'), empty = get('p10_log_empty');
+  const scroller = page.closest('.home-section');
+  const orders = [get('cfg_logger_order'), get('cfg_logger_km_order')];
+  let source = 0, cursor = null, sequence = 0, pending, retry, dirty, order;
+  let demoLogs = [[], []];
+  const visible = () => page.classList.contains('active') && !document.hidden;
+  function cancel() {
+    clearTimeout(retry);
+    pending = null;
+    dirty = false;
+  }
+
+  // EspWebUI 0.0.17's single-source reader cannot include the selected source.
+  // Keep the same bounded batches, cursor and retry semantics, scoped to this tab.
+  function read(full = false) {
+    if (!visible() || log.hidden) return;
+    if (full) { cancel(); cursor = null; order = undefined; }
+    if (isGitHubPages()) {
+      const rows = demoLogs[source].map(createLogLine);
+      output.replaceChildren(...(orders[source].value === '1' ? rows.reverse() : rows));
+      empty.hidden = rows.length > 0;
+      return;
+    }
+    if (typeof ws === 'undefined' || ws?.readyState !== WebSocket.OPEN) return;
+    if (pending) { dirty = true; return; }
+    pending = ++sequence;
+    sendData('logger_read', JSON.stringify({ request: pending, cursor, source }));
+    retry = setTimeout(() => { cancel(); read(); }, 2000);
+  }
+
+  function show() {
+    cancel();
+    if (!visible()) return;
+    if (crash.hidden) read(true);
+    else refreshCrash();
+  }
+  for (const button of buttons) {
+    button.addEventListener('click', () => {
+      if (button.getAttribute('aria-pressed') === 'true') return;
+      const key = button.dataset.diagnostic;
+      for (const tab of buttons) tab.setAttribute('aria-pressed', String(tab === button));
+      log.hidden = key === 'crash';
+      crash.hidden = !log.hidden;
+      const km = key === 'km271';
+      source = km ? 1 : 0;
+      get('p10_km271').hidden = get('log_filter_field').hidden = get('km_order_field').hidden = !km;
+      get('log_level_field').hidden = get('log_order_field').hidden = km;
+      output.replaceChildren();
+      empty.hidden = true;
+      show();
+    });
+  }
+  new MutationObserver(show).observe(page, { attributes: true, attributeFilter: ['class'] });
+  document.addEventListener('visibilitychange', show);
+  window.addEventListener('pagehide', cancel);
+  window.addEventListener('pageshow', show);
+  window.addEventListener('webui:connected', () => read(true));
+  window.addEventListener('webui:disconnected', cancel);
+  get('p10_log_refresh_btn').addEventListener('click', () => read(true));
+  get('p10_log_clr_btn').addEventListener('click', () => {
+    if (isGitHubPages()) { demoLogs[source] = []; read(true); }
+    else sendData('p10_log_clr_btn', String(source));
+  });
+  if (isGitHubPages()) {
+    window.addEventListener('demo-logs', ({ detail }) => { demoLogs = detail; read(true); });
+    for (const select of orders) select.addEventListener('change', () => read(true));
+  }
+  window.addEventListener('webui:message', ({ detail: data }) => {
+    if (data.type === 'loggerChanged') {
+      const changed = data.revision >>> 31;
+      orders[changed].value = data.order;
+      if (source !== changed) return;
+      const changedOrder = order !== undefined && order !== data.order;
+      if (changedOrder || cursor !== data.revision) read(changedOrder);
+      return;
+    }
+    if (data.type !== 'loggerEntries' || data.source !== source || data.request !== pending ||
+        !visible() || log.hidden) return;
+    const again = dirty;
+    cancel();
+    if (order !== undefined && data.order !== order && !data.reset) { read(true); return; }
+    orders[source].value = data.order;
+    const descending = data.order === 1;
+    const top = scroller.getBoundingClientRect().top;
+    const follow = descending ? output.getBoundingClientRect().top >= top - 8 :
+      scroller.scrollTop + scroller.clientHeight >= scroller.scrollHeight - 48;
+    const anchor = !data.reset && !follow && Array.from(output.children).find(row => row.getBoundingClientRect().bottom > top);
+    const before = anchor && anchor.getBoundingClientRect().top;
+    if (data.reset) output.replaceChildren();
+    for (const entry of data.entries) {
+      const row = createLogLine(entry);
+      if (descending) output.prepend(row);
+      else output.appendChild(row);
+    }
+    while (output.children.length > data.limit) {
+      (descending ? output.lastElementChild : output.firstElementChild).remove();
+    }
+    empty.hidden = output.childElementCount > 0;
+    if (anchor?.isConnected) scroller.scrollTop += anchor.getBoundingClientRect().top - before;
+    else if (!data.reset && !descending && follow) output.lastElementChild?.scrollIntoView({ block: 'nearest' });
+    cursor = data.cursor;
+    order = data.order;
+    if (again || data.more) read();
+  });
+  show();
+}
+
+function initRestartActions() {
+  const settings = document.getElementById('tab12');
+  const shortcut = document.getElementById('settings_restart');
+  settings.addEventListener('change', event => {
+    if (event.target.matches('[id^="cfg_gpio_"], [id^="cfg_wifi_"], [id^="cfg_eth_"]')) shortcut.hidden = false;
+  });
+  for (const id of ['p12_gpio_apply', 'p12_wifi_ssid_apply_btn', 'p12_wifi_ap_apply_btn']) {
+    document.getElementById(id).addEventListener('click', () => { shortcut.hidden = false; });
+  }
+  const setup = document.querySelector('.setupModeBar');
+  new MutationObserver(() => {
+    if (setup.style.display === 'inline-flex') shortcut.hidden = false;
+  }).observe(setup, { attributes: true, attributeFilter: ['style'] });
+  const actions = document.querySelectorAll('.restart-actions button');
+  window.addEventListener('webui:connected', () => {
+    for (const action of actions) action.disabled = false;
+    shortcut.hidden = true;
+  });
+  for (const button of actions) {
+    button.addEventListener('click', () => {
+      const lang = document.getElementById('cfg_lang').value === '1' ? 'en' : 'de';
+      if (isGitHubPages() || !confirm(user_translations.restart_confirm[lang])) return;
+      for (const action of actions) action.disabled = true;
+      restartFunction();
+    });
+  }
 }

@@ -33,6 +33,13 @@
 .information-unit { margin-left: 0.35rem; white-space: nowrap; }
 .information-page [data-info-meter] { display: block; width: 8rem; max-width: 100%; height: 0.3rem; margin: 0.5rem 0 0 auto; --pico-progress-color: var(--ui-target); --pico-progress-background-color: color-mix(in srgb, var(--ui-muted) 35%, var(--ui-surface)); }
 .information-page [data-info-meter][hidden] { display: none; }
+.tools-system { grid-column: 1 / -1; }
+.restart-actions:not([hidden]) { display: flex; align-items: center; flex-wrap: wrap; gap: 1rem; }
+.restart-actions p { flex: 1 1 20rem; color: var(--ui-muted); font-size: 0.9rem; margin: 0; }
+.restart-actions button { width: auto; max-width: 100%; margin: 0; }
+@container (max-width: 420px) {
+  .restart-actions button { width: 100%; }
+}
 .tools-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .information-page .tools form { margin: 0; min-width: 0; }
 .information-page .tools label { display: block; margin-bottom: 0.5rem; }
@@ -40,15 +47,26 @@
 .tools-actions { display: flex; gap: 0.6rem; flex-wrap: wrap; align-items: center; margin-top: 1rem; }
 .tools-actions > button, .tools-actions > input[type=submit] { width: auto; max-width: 100%; margin: 0; white-space: normal; }
 .information-page .tools progress { margin: 1rem 0 0; }
-.log-toolbar { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) max-content; gap: 0.75rem; align-items: end; margin-bottom: 1rem; }
+.diagnostics-nav { margin-bottom: 1.25rem; }
+.diagnostics-nav button span + span { display: none; }
+@container (max-width: 510px) {
+  .diagnostics-nav.settings-category-list button { flex: 1; padding-inline: 0.25rem; font-size: max(13px, 0.9rem); }
+  .diagnostics-nav button span:first-child { display: none; }
+  .diagnostics-nav button span + span { display: inline; }
+}
+.log-toolbar { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)) max-content; gap: 1rem; align-items: end; margin-bottom: 1rem; }
 .log-toolbar > div { min-width: 0; }
 .log-toolbar [hidden] { display: none; }
-.log-toolbar label { display: block; font-size: 0.85rem; color: var(--ui-muted); margin-bottom: 0.4rem; }
+.log-toolbar > div label { display: block; font-size: 0.85rem; color: var(--ui-muted); margin-bottom: 0.4rem; }
 .log-toolbar select { width: 100%; margin: 0; }
 .log-toolbar .tools-actions { justify-content: end; margin: 0; }
-.log-heading { display: flex; align-items: start; justify-content: space-between; flex-wrap: wrap; gap: 0.5rem 1.5rem; }
-.log-recording { display: flex; align-items: center; gap: 0.8rem; min-height: 44px; margin: 0; }
-.log-recording input { margin: 0; }
+.log-toolbar :is(select, button) { min-height: 44px; }
+.information-page .km271-diagnostics { margin-bottom: 1rem; }
+.km271-diagnostics dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr)); gap: 0.75rem; margin: 0; }
+#p10_log_view:not(:has(#cfg_logger_filter option[value="4"]:checked)) #km_debug_hint { display: none; }
+#p10_log_empty { margin: 0; }
+.km271-diagnostics dt { font-size: 0.85rem; color: var(--ui-muted); }
+.km271-diagnostics dd { margin: 0; font-weight: 500; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .information-page [data-info-state="connection"]::before {
   content: ""; display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 50%;
   margin-right: 0.5rem; vertical-align: middle; background: var(--ui-muted);
@@ -69,13 +87,15 @@
   .tools-actions > button, .tools-actions > input[type=submit] { flex: 1 1 100%; }
 }
 
-@container (max-width: 1000px) {
-  .log-toolbar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .log-toolbar .tools-actions { grid-column: auto; }
+@container (max-width: 760px) {
+  .log-toolbar { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.65rem; }
+  .log-toolbar .tools-actions { grid-column: 1 / -1; }
 }
-@container (max-width: 420px) {
+@container (max-width: 480px) {
+  .log-toolbar .tools-actions > button { flex: 1 0 auto; }
+}
+@container (max-width: 370px) {
   .log-toolbar { grid-template-columns: minmax(0, 1fr); }
-  .log-toolbar .tools-actions { justify-content: start; }
 }
 
 /* Keep accessible file labels without repeating the card headings. */
@@ -122,7 +142,7 @@
 .tools-version-info a:visited { color: var(--pico-primary); }
 #p00_update_btn_hide { margin: 0; }
 #p00_update_btn { width: auto; margin: 0; }
-#github_progress_bar { --pico-progress-color: var(--ui-accent); }
+#ota_progress_bar, #github_progress_bar { --pico-progress-color: var(--ui-accent); }
 
 /* Translate the file picker in the WebUI instead of using browser-language text. */
 .tools-file-picker { display: flex; align-items: center; flex-wrap: wrap; gap: 0.6rem; }

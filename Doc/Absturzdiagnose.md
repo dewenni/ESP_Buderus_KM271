@@ -1,6 +1,6 @@
 # Absturzdiagnose
 
-Unter **Einstellungen → Zugriff & Wartung → Absturzdiagnose** wird angezeigt, ob ein
+Unter **Diagnose → Absturzdiagnose** wird angezeigt, ob ein
 Core-Dump gespeichert ist. Der Neustartgrund steht weiterhin unter **System**.
 Ein Panic-Reset bezeichnet einen Absturz; ein normaler Software-Neustart ist
 kein Nachweis für einen Panic.

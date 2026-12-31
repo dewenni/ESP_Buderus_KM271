@@ -42,7 +42,7 @@ Das Dashboard enthält kurzfristige Temperaturtrends. Über MQTT ist zusätzlich
 Die integrierte WebUI ermöglicht Anzeige und Bedienung ohne zusätzliche Hausautomationssoftware und unterstützt Deutsch und Englisch.
 
 
-![weubui_dash](Doc/weubui_dash.png)
+![Dashboard mit Beispieldaten](Doc/weubui_dash.png)
 (Desktop Version)
 
 Die WebUI ist responsiv und bietet auch ein mobiles Layout.
@@ -85,8 +85,8 @@ Diese kann über den folgenden Link aufgerufen werden: [WebUI-DEMO](https://dewe
     - [Allgemein](#allgemein)
   - [Alarme](#alarme)
   - [System](#system)
-  - [Logbuch](#logbuch)
-  - [Tools](#tools)
+  - [Diagnose](#diagnose)
+  - [Wartung](#wartung)
   - [Einstellungen](#einstellungen)
     - [Ölzählerstand korrigieren](#ölzählerstand-korrigieren)
   - [Hilfe](#hilfe)
@@ -183,8 +183,8 @@ Die Einstellungen sind in fünf Kategorien gegliedert:
 | Allgemein | WebUI-Sprache, NTP-Server/Zeitzone, Datum und Uhrzeit der Logamatic setzen |
 | Netzwerk | WLAN, SSID-Suche, optionale feste BSSID, W5500-Ethernet, IP-Konfiguration |
 | Integrationen | MQTT, Home-Assistant-Discovery, Pushover |
-| Gerät | Logamatic-Komponenten, Ölzähler, zusätzliche Sensoren, GPIO-Zuordnung und Board-Presets |
-| Zugriff & Wartung | Optionale WebUI-Anmeldung, Service-Passwort, Telnet-Freigabe, Absturzdiagnose, Simulation |
+| Gerät | Logamatic-Komponenten, Ölzähler, zusätzliche Sensoren, GPIO-Zuordnung, Board-Presets und Simulation |
+| Zugriff & Sicherheit | Optionale WebUI-Anmeldung, Service-Passwort, Telnet-Freigabe |
 
 Änderungen werden automatisch gespeichert. Starte neu, wenn eine Hardware- oder Netzwerkeinstellung dies erfordert. Aktiviere nur die tatsächlich vorhandenen Logamatic-Komponenten; davon hängen die sichtbaren Seiten und Dashboard-Elemente ab.
 
@@ -292,21 +292,25 @@ Zu den Geräteinformationen gehören Firmware-Version, Laufzeit und Neustartgrun
 
 <img src="Doc/weubui_system.png" alt="WebUI" width="750">
 
-## Logbuch
+## Diagnose
 
-Wähle **KM271**, um die Logamatic-Kommunikation zu untersuchen, und stelle den passenden Filter ein. Der Schalter Aufzeichnung aktiviert oder deaktiviert die Protokollierung. Aktualisieren lädt den aktuellen Inhalt, Löschen leert das Logbuch.
+**Systemlog** zeigt Meldungen des ESP zu Start, Netzwerk und MQTT. Wähle Fehler, Warnungen, Info oder Debug. **Aus** pausiert die Aufzeichnung im RAM. Die gewählte Stufe bleibt gespeichert.
 
-<img src="Doc/weubui_logger_km271.png" alt="WebUI" width="750">
+<img src="Doc/weubui_logger_sys.png" alt="Systemlog mit Loglevel und Sortierung" width="750">
 
-Unter **SYSTEM** stehen Meldungen zu Start, Netzwerk, MQTT und weiteren Firmware-Funktionen. Das Level wählt die angezeigte Schwere; Debug liefert zur Fehlersuche mehr Details. Beide Logbücher sind begrenzte Diagnosepuffer und keine dauerhaften Archive.
+**KM271-Diagnose** zeigt den Verbindungszustand und die empfangenen und gesendeten Datenmengen. Der Verbindungszustand beruht auf dem Log-Modus der Logamatic. Steigende Bytezähler allein bestätigen keine gültige Kommunikation.
 
-Gespeicherte Absturzberichte werden separat unter [Absturzdiagnose](#absturzdiagnose) behandelt.
+Wähle Alarme, Alarme und Informationen, Logamatic-Werte, unbekannte Datagramme oder Debug-Datagramme. Für gefilterte Rohdaten zusätzlich in Telnet mit `debug enable` die Ausgabe aktivieren und mit `debug filter` den Filter prüfen. Ein anderer Aufzeichnungsmodus leert nur das KM271-Log. **Aus** erhält die Einträge.
 
-<img src="Doc/weubui_logger_sys.png" alt="WebUI" width="750">
+<img src="Doc/weubui_logger_km271.png" alt="KM271-Verbindung, Datenmengen und aufgezeichnete Logamatic-Werte" width="750">
 
-## Tools
+Jeder Browser kann einen anderen Reiter öffnen. Bei einem Reiterwechsel laufen beide Aufzeichnungen unverändert weiter. Der ESP speichert pro Log bis zu **150 Zeilen im RAM**. Die Sortierung lässt sich je Log einstellen. **Aktualisieren** liest das gewählte Log erneut. **Löschen** leert es für alle Browser. Ein Neustart leert beide Puffer.
 
-Die Tools-Seite enthält [Firmware-Updates](#ota-updates) sowie [Konfiguration sichern und wiederherstellen](#konfiguration-sichern-und-wiederherstellen). Dort kannst du eine lokale Datei installieren, ein GitHub-Release prüfen oder das Geräte-Backup erstellen, wiederherstellen und exportieren.
+Die [Absturzdiagnose](#absturzdiagnose) zeigt, ob ein Bericht im Flash vorliegt. Für Details, Download und Löschen brauchst du das Service-Passwort.
+
+## Wartung
+
+Unter **Wartung** kannst du [Firmware aktualisieren](#ota-updates), [die Konfiguration sichern oder wiederherstellen](#konfiguration-sichern-und-wiederherstellen) und den ESP nach Bestätigung neu starten. Im Einrichtungsmodus und nach Änderungen an Netzwerk oder GPIOs ist der Neustart auch in den Einstellungen erreichbar.
 
 <img src="Doc/weubui_tools.png" alt="Firmwareupdates und Konfigurationssicherung" width="750">
 
@@ -330,16 +334,16 @@ Die Offline-Hilfe ist in der ausgewählten WebUI-Sprache auf Deutsch und Englisc
 
 ## OTA-Updates
 
-Die Karte **Tools → Firmware-Update** trennt zwei Wege:
+Die Karte **Wartung → Firmware-Update** trennt zwei Wege:
 
 - **Lokale Datei:** OTA-Datei mit Endung `.bin` auf dem Computer auswählen und anschließend **Datei installieren** anklicken. Die Dateiauswahl allein startet kein Update.
 - **Von GitHub:** **GitHub-Version prüfen** anklicken, installierte und verfügbare Version vergleichen und die Installation ausdrücklich starten. Der ESP lädt das Release selbst herunter; dafür benötigt er Internetzugang.
 
-Ein Klick auf die Versionsnummer öffnet die Versionshinweise. Beim Öffnen der WebUI fragt der Browser das neueste öffentliche Release direkt bei GitHub ab und speichert das Ergebnis sechs Stunden lokal. **Erneut prüfen** aktualisiert es sofort. Der bernsteinfarbene Punkt erscheint nur bei einer neueren Version. **Zu den Update-Tools** öffnet die Tools-Seite. Die Installation startest du dort selbst. Fortschritt und Ergebnis erscheinen dort. Warte den Abschluss und den anschließenden Neustart ab.
+Ein Klick auf die Versionsnummer öffnet die Versionshinweise. Beim Öffnen der WebUI fragt der Browser das neueste öffentliche Release direkt bei GitHub ab und speichert das Ergebnis sechs Stunden lokal. **Erneut prüfen** aktualisiert es sofort. Der bernsteinfarbene Punkt erscheint nur bei einer neueren Version. **Zur Wartung** öffnet die Wartungsseite. Die Installation startest du dort selbst. Fortschritt und Ergebnis erscheinen dort. Warte den Abschluss und den anschließenden Neustart ab.
 
-<img src="Doc/weubui_ota_local.gif" alt="WebUI" width="750">
+<img src="Doc/ota-local.png" alt="Lokales Update mit Fortschrittsanzeige" width="750">
 
-<img src="Doc/weubui_ota_github.gif" alt="WebUI" width="750">
+<img src="Doc/ota-github.png" alt="GitHub-Update mit Fortschrittsanzeige" width="750">
 
 Remote ArduinoOTA ist zusätzlich über PlatformIO möglich. Geräteadresse und OTA-Authentifizierung werden in `platformio.ini` eingetragen. Dafür gilt das **Service-Passwort**, nicht die optionale WebUI-Anmeldung.
 
@@ -347,7 +351,7 @@ Der Release-Workflow baut beide Varianten nacheinander. S3-Dateien heißen `bude
 
 ## Konfiguration sichern und wiederherstellen
 
-Unter **Tools → Konfiguration** lässt sich `config.json` anzeigen, exportieren und importieren. Der Name der ausgewählten Importdatei ist beliebig; übernommen wird sie immer als `config.json`. Vor dem Ersetzen wird gültiges JSON mit dem projektspezifischen Abschnitt geprüft. Nach erfolgreichem Import oder Wiederherstellen startet das Gerät automatisch neu.
+Unter **Wartung → Konfiguration** lässt sich `config.json` anzeigen, exportieren und importieren. Der Name der ausgewählten Importdatei ist beliebig; übernommen wird sie immer als `config.json`. Vor dem Ersetzen wird gültiges JSON mit dem projektspezifischen Abschnitt geprüft. Nach erfolgreichem Import oder Wiederherstellen startet das Gerät automatisch neu.
 
 **Backup auf dem Gerät** kopiert die bereits gespeicherte Konfiguration nach `config_backup.json`. Das Wiederherstellen ersetzt die aktuelle Konfiguration; das Backup bleibt erhalten. Beide Dateien zeigen ihren letzten Speicherzeitpunkt, bei fehlender gültiger Gerätezeit „Zeitpunkt unbekannt“. Schreib- oder Platzfehler lassen die bisherige Zieldatei bestehen.
 
@@ -369,17 +373,19 @@ Im normalen Betrieb benötigen Telnet und Remote ArduinoOTA ein nicht leeres Ser
 
 ## Telnet
 
-Aktiviere Telnet unter **Zugriff & Wartung → Service-Zugänge** und setze ein Service-Passwort. Verbinde dich mit der ESP-Adresse, beispielsweise `telnet 192.168.178.31`, und melde dich mit diesem Passwort an. `help` zeigt die verfügbaren Befehle. Telnet ist von der optionalen WebUI-Anmeldung getrennt und überträgt unverschlüsselt.
+Aktiviere Telnet unter **Zugriff & Sicherheit → Service-Zugänge** und setze ein Service-Passwort. Verbinde dich mit der ESP-Adresse, beispielsweise `telnet 192.168.178.31`, und melde dich mit diesem Passwort an. `help` zeigt die verfügbaren Befehle. Telnet ist von der optionalen WebUI-Anmeldung getrennt und überträgt unverschlüsselt.
 
 <img src="Doc/telnet.png" alt="WebUI" width="750">
 
 ## Absturzdiagnose
 
-Unter **Einstellungen → Zugriff & Wartung → Absturzdiagnose** lassen sich gespeicherte Core-Dumps mit dem Service-Passwort anzeigen, herunterladen und ausdrücklich löschen. Downloads erhalten den Bericht auf dem ESP. Die passende Firmware-ELF wird beim Build als Debug-ZIP archiviert. Hinweise zur Auswertung und zu den Grenzen stehen unter [Absturzdiagnose](Doc/Absturzdiagnose.md).
+Unter **Diagnose → Absturzdiagnose** lassen sich gespeicherte Core-Dumps mit dem Service-Passwort anzeigen, herunterladen und ausdrücklich löschen. Downloads erhalten den Bericht auf dem ESP. Die passende Firmware-ELF wird beim Build als Debug-ZIP archiviert. Hinweise zur Auswertung und zu den Grenzen stehen unter [Absturzdiagnose](Doc/Absturzdiagnose.md).
+
+<img src="Doc/weubui_crash.png" alt="Absturzdiagnose ohne gespeicherten Bericht" width="750">
 
 Core-Dumps benötigen eine passende Flash-Partition; ein reines OTA-Anwendungsupdate ändert die Partitionstabelle nicht. Sie können vertrauliche Speicherinhalte enthalten. Für die Auswertung das Debug-Archiv des tatsächlich betroffenen Builds aufbewahren. Ein vorhandener Bericht kann von einem früheren Absturz stammen und belegt keine behobene Fehlerursache.
 
-Weitere Diagnoseinformationen stehen unter [Logbuch](#logbuch), [System](#system) und [Fehlersuche und Support](#fehlersuche-und-support).
+Weitere Diagnoseinformationen stehen unter [Diagnose](#diagnose), [System](#system) und [Fehlersuche und Support](#fehlersuche-und-support).
 
 # Integrationen
 
@@ -454,14 +460,14 @@ Wenn du an meinem Dashboard interessiert bist, können Sie diese Exportdatei ver
 1. **Hardware identifizieren.** Ein KM271-WiFi-Board steckt direkt in der Regelung. Ein original KM271 mit RS232-Anschluss benötigt einen geeigneten RS232/TTL-Wandler. RS232-Pegel niemals direkt mit ESP-GPIOs verbinden.
 2. **GPIOs unter Einstellungen → Gerät prüfen.** Siehe die [GPIO-Preset-Tabelle](Doc/hardware_DE.md#gpio-presets); die Presets erkennen die Hardware nicht automatisch. Die Verdrahtung muss zu den konfigurierten Pins passen; Doppelbelegungen vermeiden und nach GPIO-Änderungen neu starten.
 3. **Signalrichtung und Kabeldurchgang prüfen.** ESP TX muss zum TTL-Eingang des Wandlers führen, dessen TTL-Ausgang zu ESP RX; gemeinsame Masse nicht vergessen. Wandler-Beschriftungen variieren. RS232-Pinbelegung und die erforderliche gerade oder gekreuzte Verdrahtung prüfen. Ein Nullmodemkabel ist nicht grundsätzlich richtig. Siehe [Diskussion #174](https://github.com/dewenni/ESP_Buderus_KM271/discussions/174).
-4. **System → KM271 und Logbuch → KM271 prüfen.** Eine funktionierende WebUI-/MQTT-Verbindung, empfangene Bytes oder ein erfolgreicher Loopback-Test allein beweisen keine gültige Logamatic-Kommunikation. Relevant sind Protokollaufbau und anschließende aktuelle Heizungswerte. Nach zwei Minuten ohne seriellen Empfang wird die Verbindung als unterbrochen gewertet und der Aufbau erneut versucht.
+4. **System → KM271 und Diagnose → KM271-Diagnose prüfen.** Eine funktionierende WebUI-/MQTT-Verbindung, empfangene Bytes oder ein erfolgreicher Loopback-Test allein beweisen keine gültige Logamatic-Kommunikation. Relevant sind Protokollaufbau und anschließende aktuelle Heizungswerte. Nach zwei Minuten ohne seriellen Empfang wird die Verbindung als unterbrochen gewertet und der Aufbau erneut versucht.
 5. **Versorgung und Steckverbindungen prüfen.** Die Board-Dokumentation einschließlich eines gegebenenfalls erforderlichen Erkennungswiderstands beachten. Elektrische Prüfungen nur im spannungsfreien Zustand durchführen.
 
 Die Hilfe-Seite der WebUI enthält eine Offline-Checkliste für Anschluss und Fehlersuche. Simulationswerte sind Testdaten und belegen keine funktionierende Heizungsverbindung. Für Support bitte Regelungs-/Board-Modell, Firmware-Version, RX-/TX-GPIOs und einen kurzen passenden Logauszug ohne Zugangsdaten angeben.
 
 ## Netzwerk- oder MQTT-Verbindung bricht ab
 
-Prüfe zuerst die System-Karten und das SYSTEM-Logbuch. WLAN und Ethernet haben eigene IP-Adressen; eine doppelt vergebene feste IP kann HTTP-, WebSocket- und OTA-Ausfälle verursachen, obwohl der Ethernet-Link bestehen bleibt. Reserviere Adressen für die richtigen MACs.
+Prüfe zuerst die System-Karten und das Systemlog unter **Diagnose**. WLAN und Ethernet haben eigene IP-Adressen; eine doppelt vergebene feste IP kann HTTP-, WebSocket- und OTA-Ausfälle verursachen, obwohl der Ethernet-Link bestehen bleibt. Reserviere Adressen für die richtigen MACs.
 
 Die Firmware versucht Netzwerk und MQTT automatisch wieder zu verbinden. MQTT nutzt ansteigende Wiederholungsabstände und eine Wiederherstellung der Transportverbindung statt eines ESP-Neustarts nach fünf Fehlversuchen. Bleibt WLAN dauerhaft unerreichbar und ist auch Ethernet nicht verfügbar, kann die Netzwerkwiederherstellung schließlich einen Neustart auslösen. Der letzte Neustartgrund steht auf der System-Seite.
 
@@ -477,7 +483,7 @@ Nutze Lese-Topics für den Status und die dokumentierten `setvalue`-Topics für 
 
 ## OTA-Update schlägt fehl
 
-Prüfe, ob das OTA-Image zum Gerät passt und die Konfiguration gesichert wurde. Lies die konkrete Fehlermeldung im SYSTEM-Logbuch. Stelle stabile Versorgung und Netzwerkverbindung sicher; vergleiche bei aktiviertem WLAN und Ethernet beide Wege und prüfe doppelte IP-Adressen. Während der Installation die Versorgung nicht unterbrechen. Ist das Gerät über das Netzwerk nicht wiederherstellbar, verwende das USB-Flash-Image.
+Prüfe, ob das OTA-Image zum Gerät passt und die Konfiguration gesichert wurde. Lies die konkrete Fehlermeldung im Systemlog unter **Diagnose**. Stelle stabile Versorgung und Netzwerkverbindung sicher; vergleiche bei aktiviertem WLAN und Ethernet beide Wege und prüfe doppelte IP-Adressen. Während der Installation die Versorgung nicht unterbrechen. Ist das Gerät über das Netzwerk nicht wiederherstellbar, verwende das USB-Flash-Image.
 
 # ❗️ Benutzung auf eigene Gefahr ❗️
 

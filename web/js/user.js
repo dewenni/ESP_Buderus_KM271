@@ -72,6 +72,8 @@ function initPageHeader() {
   const content = document.querySelector(".home-section");
   const narrow = window.matchMedia("(max-width: 768px)");
   const controls = document.querySelectorAll("[data-connection-required]");
+  const demo = isGitHubPages();
+  indicator.classList.toggle("is-demo", demo);
   const layout = () => {
     const controlsHost = narrow.matches ? menuItem : sidebar;
     if (actions.parentElement !== controlsHost) controlsHost.prepend(actions);
@@ -83,14 +85,16 @@ function initPageHeader() {
   const update = () => {
     const connected = !!(typeof ws !== "undefined" && ws && ws.readyState === WebSocket.OPEN);
     const language = document.getElementById("cfg_lang").value === "1" ? "en" : "de";
-    const key = connected ? "ui_connected" : "ui_disconnected";
+    const key = demo ? "ui_demo" : connected ? "ui_connected" : "ui_disconnected";
     indicator.classList.toggle("is-connected", connected);
     label.dataset.i18n = key;
-    label.textContent = (connected ? user_translations.ui_connected : user_translations.ui_disconnected)[language];
-    reload.hidden = connected || isGitHubPages();
+    const text = demo ? user_translations.ui_demo :
+      connected ? user_translations.ui_connected : user_translations.ui_disconnected;
+    label.textContent = text[language];
+    reload.hidden = connected || demo;
     reload.title = reload.ariaLabel = user_translations.ui_reload[language];
     // Inert preserves individual disabled states set by the ESP on reconnect.
-    controls.forEach(control => { control.inert = !connected && !isGitHubPages(); });
+    controls.forEach(control => { control.inert = !connected && !demo; });
     layout();
   };
   window.addEventListener("webui:connected", update);
@@ -153,17 +157,6 @@ function validateHost(input) {
   }
 }
 
-function initLogType() {
-  var typeSelect = document.getElementById("p10_logger_type");
-  changeLogType(typeSelect);
-}
-
-function changeLogType(selectElem) {
-  const systemLog = selectElem.value === "0";
-  document.getElementById("log_level_field").hidden = !systemLog;
-  document.getElementById("log_filter_field").hidden = systemLog;
-}
-
 async function loadSimulatedData() {
   if (!isGitHubPages()) {
     return; // Kein Simulationsmodus, wenn nicht auf GitHub Pages
@@ -176,8 +169,9 @@ async function loadSimulatedData() {
     if (!response.ok)
       throw new Error("Fehler beim Abrufen der Simulationsdaten");
 
-    const { km271Alarms, km271Timers, ...simData } = await response.json();
+    const { km271Alarms, km271Timers, diagnosticLogs, ...simData } = await response.json();
     updateJSON(simData); // Aktualisiert die UI mit den Simulationsdaten
+    if (diagnosticLogs) window.dispatchEvent(new CustomEvent("demo-logs", { detail: diagnosticLogs }));
     if (km271Timers) window.dispatchEvent(new CustomEvent("webui:message", { detail: km271Timers }));
     if (km271Alarms) window.dispatchEvent(new CustomEvent("webui:message", { detail: km271Alarms }));
   } catch (error) {
@@ -246,10 +240,3 @@ function initEquipmentPages() {
   window.addEventListener('resize', hide);
   document.getElementById('cfg_lang').addEventListener('change', hide);
 }
-
-window.addEventListener("webui:message", event => {
-  if (event.detail.type !== "loggerEntries") return;
-  const select = document.getElementById("p10_logger_type");
-  select.value = String(event.detail.source);
-  changeLogType(select);
-});

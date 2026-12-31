@@ -191,7 +191,12 @@ the two buffers. Critical sections are stubbed; ESP
 task scheduling, real WebSocket queues and on-device scroll behavior require
 separate device tests. Run it through unittest discovery or with
 `python3 -B -m unittest discover -s tests -p test_logger_buffer.py`.
-The shared browser behavior is tested in EspWebUI's `tests/test_logger_ui.cjs`.
+The same command runs `diagnostics.test.cjs` with Node.js 18+. Two simulated
+browser sessions exercise independent requests, sorting, clearing, delayed
+replies and pausing reads while crash diagnostics are visible. The buffer
+test also checks that pausing the system log discards partial lines and leaves
+KM271 recording active. The timer logging test covers alarm and information
+routing to the KM271 buffer and Telnet. These tests use no live ESP or browser.
 
 `python3 -B tests/test_wifi_reconnect.py` compiles the WLAN event and retry logic
 with a C++17 compiler and simulated network and timer state. It checks Info logs

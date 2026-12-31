@@ -42,20 +42,20 @@ The dashboard includes short-term temperature trends. MQTT also allows long-term
 The responsive WebUI works without additional home-automation software and supports German and English.
 
 
-![weubui_dash](Doc/weubui_dash.png)
+![Dashboard with sample data](Doc/weubui_dash-en.png)
 (Desktop Version)
 
 The WebUI is responsive and also offers a mobile layout.
 
 <img style="display: inline;
   margin-right: 50px;
-  width: 200px;" src="./Doc/webui_mobile_1.png">
+  width: 200px;" src="./Doc/webui_mobile_1-en.png">
 <img style="display: inline;
   margin-right: 50px;
-  width: 200px;" src="./Doc/webui_mobile_2.png">
+  width: 200px;" src="./Doc/webui_mobile_2-en.png">
 <img style="display: inline;
   margin-left: auto;
-  width: 200px;" src="./Doc/webui_mobile_3.png">
+  width: 200px;" src="./Doc/webui_mobile_3-en.png">
 <br>
 (Mobile Version)
 
@@ -85,8 +85,8 @@ This can be accessed via the following link: [WebUI-DEMO](https://dewenni.github
     - [General](#general)
   - [Alarms](#alarms)
   - [System](#system)
-  - [Logger](#logger)
-  - [Tools](#tools)
+  - [Diagnostics](#diagnostics)
+  - [Maintenance](#maintenance)
   - [Settings](#settings)
     - [Correct the oil meter reading](#correct-the-oil-meter-reading)
   - [Help](#help)
@@ -181,8 +181,8 @@ Settings are grouped into five categories:
 | General | WebUI language, NTP server/time zone, setting the Logamatic date and time |
 | Network | WiFi, SSID search, optional fixed BSSID, W5500 Ethernet, IP configuration |
 | Integrations | MQTT, Home Assistant discovery, Pushover |
-| Device | Logamatic components, oil meter, additional sensors, GPIO assignment and board presets |
-| Access & maintenance | Optional WebUI authentication, service password, Telnet enable switch, crash diagnostics, simulation |
+| Device | Logamatic components, oil meter, additional sensors, GPIO assignment, board presets and simulation |
+| Access & security | Optional WebUI authentication, service password, Telnet enable switch |
 
 Changes are saved automatically. Restart when required by a hardware or network setting. Only enable the Logamatic components actually installed; the visible pages and dashboard elements depend on these settings.
 
@@ -220,7 +220,7 @@ The ESP keeps the last **60 minutes at one-minute intervals in a RAM ring buffer
 
 Hover over the chart to inspect values. Thin, faded bridges indicate missing data; they connect known points without representing additional measurements. The labels identify each series: the actual temperature is normally solid orange and the target dashed blue. The outdoor-temperature chart highlights the current temperature; the damped temperature is dashed.
 
-<img src="Doc/weubui_traces.png" alt="WebUI" width="750">
+<img src="Doc/weubui_traces-en.png" alt="WebUI" width="750">
 
 The separate **History** page provides up to **six hours** of one-minute history. Select temperature groups in the shared chart and compare them with the burner, hot-water priority, charging, circulation and heating-circuit pump tracks below. Hover over the graph, tap it or use the arrow keys to inspect readings at a selected time. Unknown states appear as dashed intervals.
 
@@ -238,7 +238,7 @@ The information pages separate configuration, current values and operating state
 
 HC1 and HC2 have **Settings, Timer, Operating values and Diagnostics** tabs. Settings provides controls for operating mode, program, holiday days, temperatures, heating system and setback mode. Operating values shows reported temperatures, heating curves and other controller data; Diagnostics shows operating and fault states. Setting help appears on hover, keyboard focus or tapping the label.
 
-<img src="Doc/weubui_hc1.png" alt="Heating circuit 1: configuration, current values and operating states" width="750">
+<img src="Doc/weubui_hc1-en.png" alt="Heating circuit 1: configuration, current values and operating states" width="750">
 
 #### Weekly program
 
@@ -248,15 +248,15 @@ Save sends the changes to the controller; Cancel discards the local edits. The a
 
 Editing requires an active connection and a complete, current weekly program. Each circuit has 42 switching points for up to 21 complete heating periods; overlaps and stale edits are rejected. “Saved” is shown after transport acknowledgements for all associated telegrams, not an independent read-back. A failure may leave some changes applied. After a connection loss the result may be unknown: wait for current device data and inspect it before retrying.
 
-<img src="Doc/weubui_hc_timetable.png" alt="Weekly view of the custom heating program" width="750">
+<img src="Doc/weubui_hc_timetable-en.png" alt="Weekly view of the custom heating program" width="750">
 
-<img src="Doc/weubui_hc_timetable2.png" alt="Edit heating periods" width="750">
+<img src="Doc/weubui_hc_timetable2-en.png" alt="Edit heating periods" width="750">
 
 ### Hot Water
 
 Hot water has **Settings, Operating values and Diagnostics** tabs. Settings controls operating mode, hot water preparation, priority for HC2, target temperature and circulation. The other tabs show reported temperatures, pump states, operating states and faults.
 
-<img src="Doc/weubui_hotwater.png" alt="Hot Water: configuration, current values and operating states" width="750">
+<img src="Doc/weubui_hotwater-en.png" alt="Hot Water: configuration, current values and operating states" width="750">
 
 
 ### Solar
@@ -265,7 +265,7 @@ The Solar page shows configuration, temperatures and operating states reported b
 
 Solar also uses **Settings, Operating values and Diagnostics**. Its displayed configuration is read-only; no solar write controls are provided.
 
-<img src="Doc/weubui_solar.png" alt="Solar: configuration, temperatures and operating states" width="750">
+<img src="Doc/weubui_solar-en.png" alt="Solar: configuration, temperatures and operating states" width="750">
 
 ### Burner
 
@@ -281,7 +281,7 @@ When alarm messages are enabled, the page shows the Logamatic's four message-mem
 
 “No open alarms” is shown only after all four slots have been received. Incomplete data, disabled monitoring and connection loss are marked explicitly; after a connection loss, cached messages show only the last known state. This is a view of controller memory, not a complete event archive. Use the Logamatic's own display as a diagnostic source.
 
-<img src="Doc/weubui_alarm.png" alt="Open alarm messages and Logamatic message history" width="750">
+<img src="Doc/weubui_alarm-en.png" alt="Open alarm messages and Logamatic message history" width="750">
 
 ## System
 
@@ -289,31 +289,35 @@ Separate cards show WiFi, Ethernet, MQTT and KM271 connection information. A wor
 
 Device information includes firmware version, uptime and restart reason. Memory information distinguishes firmware-partition usage from free RAM, the largest free block and the lowest free RAM since startup.
 
-<img src="Doc/weubui_system.png" alt="WebUI" width="750">
+<img src="Doc/weubui_system-en.png" alt="WebUI" width="750">
 
-## Logger
+## Diagnostics
 
-Select **KM271** to inspect Logamatic communication and choose the relevant filter. The recording switch enables or disables logging. Use Refresh to retrieve the current log and Clear to remove its contents.
+**System log** shows ESP startup, network and MQTT messages. Choose Errors, Warnings, Info or Debug. **Off** pauses RAM recording and retains the selected severity.
 
-<img src="Doc/weubui_logger_km271.png" alt="WebUI" width="750">
+<img src="Doc/weubui_logger_sys-en.png" alt="System log with severity and sort order" width="750">
 
-Select **SYSTEM** for startup, network, MQTT and other firmware messages. The level selects the displayed severity; Debug is useful for troubleshooting but produces more output. Both logs are bounded diagnostic buffers, not permanent archives.
+**KM271 diagnostics** shows the connection state and the amount of data received and sent. The connection indicator reflects the Logamatic log-mode handshake. Increasing byte counts alone do not confirm valid communication.
 
-Stored crash reports are covered separately under [Crash diagnostics](#crash-diagnostics).
+Choose alarms, alarms and information, Logamatic values, unknown datagrams or debug datagrams. For filtered raw data, also run `debug enable` in Telnet and check the filter with `debug filter`. Switching recording modes clears only the KM271 log. **Off** retains existing entries.
 
-<img src="Doc/weubui_logger_sys.png" alt="WebUI" width="750">
+<img src="Doc/weubui_logger_km271-en.png" alt="KM271 connection, traffic counters and recorded Logamatic values" width="750">
 
-## Tools
+Each browser can open a different tab. Switching tabs leaves both recordings unchanged. The ESP keeps up to **150 lines per log in RAM**. Each log has its own sort order. **Refresh** reads the selected log again. **Clear** empties it for all browsers. Restarting clears both buffers.
 
-The Tools page provides [firmware updates](#ota-updates) and [configuration backup and restore](#configuration-backup-and-restore). Install a local file, check a GitHub release, or create, restore and export the device backup there.
+[Crash diagnostics](#crash-diagnostics) shows whether a report is stored in flash. Details, download and deletion require the service password.
 
-<img src="Doc/weubui_tools.png" alt="Firmware updates and configuration backup and restore" width="750">
+## Maintenance
+
+Use **Maintenance** to [update firmware](#ota-updates), [back up or restore the configuration](#configuration-backup-and-restore) and restart the ESP after confirmation. A restart shortcut also appears in Settings during setup and after network or GPIO changes.
+
+<img src="Doc/weubui_tools-en.png" alt="Firmware updates and configuration backup and restore" width="750">
 
 ## Settings
 
 Use the five categories described under [Configuration](#configuration). Within a category, opening another settings section closes the previous one. Home Assistant has its own section under Integrations and requires an enabled, working MQTT connection.
 
-<img src="Doc/weubui_setting.png" alt="WebUI" width="750">
+<img src="Doc/weubui_setting-en.png" alt="WebUI" width="750">
 
 ### Correct the oil meter reading
 
@@ -323,22 +327,22 @@ Under **Settings → Device → Oil meter**, enter the reading and select **Set*
 
 The offline Help page is available in German and English using the selected WebUI language. Shortcuts lead to operation, setup and troubleshooting. Expandable sections cover trends, board presets, RS232 wiring, MQTT/Home Assistant and service access. Only one section opens at a time. External links lead to the full project documentation and require internet access.
 
-<img src="Doc/weubui_help.png" alt="Offline help with setup, wiring and troubleshooting information" width="750">
+<img src="Doc/weubui_help-en.png" alt="Offline help with setup, wiring and troubleshooting information" width="750">
 
 # Updates, backup and diagnostics
 
 ## OTA updates
 
-The **Tools → Firmware update** card separates two update methods:
+The **Maintenance → Firmware update** card separates two update methods:
 
 - **Local file:** select the OTA `.bin` file from your computer, then select **Install file**. Selecting a file does not start the update.
 - **From GitHub:** select **Check GitHub version**, review the installed and available versions, then explicitly start the installation. The ESP downloads the release itself; internet access is required.
 
-Select the version number to read the release notes. When you open the WebUI, your browser checks GitHub directly for the latest public release and caches the result locally for six hours. **Check again** refreshes it immediately. An amber dot appears only when a newer version is available. **Go to update tools** opens the Tools page, where you can start the installation yourself. Progress and the result are shown there. Wait for completion and the subsequent restart.
+Select the version number to read the release notes. When you open the WebUI, your browser checks GitHub directly for the latest public release and caches the result locally for six hours. **Check again** refreshes it immediately. An amber dot appears only when a newer version is available. **Go to maintenance** opens the Maintenance page, where you can start the installation yourself. Progress and the result are shown there. Wait for completion and the subsequent restart.
 
-<img src="Doc/weubui_ota_local.gif" alt="WebUI" width="750">
+<img src="Doc/ota-local-en.png" alt="Local update in progress" width="750">
 
-<img src="Doc/weubui_ota_github.gif" alt="WebUI" width="750">
+<img src="Doc/ota-github-en.png" alt="GitHub update in progress" width="750">
 
 Remote ArduinoOTA is also available through PlatformIO. Configure the device address and OTA authentication in `platformio.ini`; this uses the **service password**, not the optional WebUI login.
 
@@ -346,7 +350,7 @@ The release workflow builds both variants sequentially. S3 assets are named `bud
 
 ## Configuration backup and restore
 
-Under **Tools → Configuration**, view, export or import `config.json`. The selected import file may have any name; it is always stored as `config.json`. Valid JSON with the project's section is checked before replacement. The device restarts automatically after a successful import or restore.
+Under **Maintenance → Configuration**, view, export or import `config.json`. The selected import file may have any name; it is always stored as `config.json`. Valid JSON with the project's section is checked before replacement. The device restarts automatically after a successful import or restore.
 
 **Backup on device** copies the already saved configuration to `config_backup.json`. Restoring replaces the current configuration and keeps the backup. Both files show their last save time, or “Time unknown” if no valid device time was available. Write or space errors preserve the previous destination file.
 
@@ -368,17 +372,19 @@ In normal operation, Telnet and remote ArduinoOTA require a non-empty service pa
 
 ## Telnet
 
-Enable Telnet under **Access & maintenance → Service access** and set a service password. Connect to the ESP address, for example `telnet 192.168.178.31`, and authenticate with that password. Enter `help` for the available commands. Telnet is separate from the optional WebUI login and is not an encrypted connection.
+Enable Telnet under **Access & security → Service access** and set a service password. Connect to the ESP address, for example `telnet 192.168.178.31`, and authenticate with that password. Enter `help` for the available commands. Telnet is separate from the optional WebUI login and is not an encrypted connection.
 
 <img src="Doc/telnet.png" alt="WebUI" width="750">
 
 ## Crash diagnostics
 
-Under **Settings → Access & maintenance → Crash diagnostics**, use the service password to inspect, download or explicitly delete saved core dumps. Downloads preserve the report on the ESP. Each build also archives the matching firmware ELF in a debug ZIP. See [crash diagnostics](Doc/Absturzdiagnose.md) for analysis instructions and limitations (German).
+Under **Diagnostics → Crash diagnostics**, use the service password to inspect, download or explicitly delete saved core dumps. Downloads preserve the report on the ESP. Each build also archives the matching firmware ELF in a debug ZIP. See [crash diagnostics](Doc/Absturzdiagnose.md) for analysis instructions and limitations (German).
+
+<img src="Doc/weubui_crash-en.png" alt="Crash diagnostics with no stored report" width="750">
 
 Core dumps require a compatible flash partition; an application-only OTA update does not replace the partition table. They may contain sensitive memory contents. Retain the debug archive matching the affected build for analysis. A stored report can originate from an earlier crash and does not establish that its cause has been fixed.
 
-See also [Logger](#logger), [System](#system) and [Troubleshooting and support](#troubleshooting-and-support).
+See also [Diagnostics](#diagnostics), [System](#system) and [Troubleshooting and support](#troubleshooting-and-support).
 
 # Integrations
 
@@ -447,14 +453,14 @@ The example dashboard is available as an export:
 1. **Identify the hardware.** A KM271-WiFi board plugs into the controller directly. An original KM271 with an RS232 connector requires a suitable RS232/TTL converter. Never connect RS232 voltage levels directly to ESP GPIOs.
 2. **Check GPIOs under Settings → Device.** See the [GPIO preset table](Doc/hardware.md#gpio-presets); presets are not automatic detection. Wiring must match the configured pins; avoid duplicate assignments and restart after GPIO changes.
 3. **Check signal direction and cable continuity.** ESP TX must feed the converter's TTL input; its TTL output must feed ESP RX, with common ground. Converter labels vary. Verify the RS232 pinout and whether your converter requires straight or crossed wiring. A null-modem cable is not universally correct. See [discussion #174](https://github.com/dewenni/ESP_Buderus_KM271/discussions/174).
-4. **Check System → KM271 and Logger → KM271.** A working WebUI/MQTT connection, received bytes or a successful loopback test alone do not prove valid Logamatic communication. Look for protocol setup followed by current heating values. After two minutes without serial reception, the firmware treats the link as down and retries setup.
+4. **Check System → KM271 and Diagnostics → KM271 diagnostics.** A working WebUI/MQTT connection, received bytes or a successful loopback test alone do not prove valid Logamatic communication. Look for protocol setup followed by current heating values. After two minutes without serial reception, the firmware treats the link as down and retries setup.
 5. **Check supply and connectors.** Follow the board's documentation, including any required identification resistor. Perform electrical checks with the equipment powered off.
 
 The WebUI Help page contains an offline wiring and troubleshooting checklist. Simulation values are test data and do not establish that the physical heating connection works. For support, include controller/board model, firmware version, RX/TX GPIOs and a short relevant log excerpt, without credentials.
 
 ## Network or MQTT connection is lost
 
-Check the System cards and SYSTEM log first. WiFi and Ethernet have separate IP addresses; a duplicate static IP can cause HTTP, WebSocket and OTA failures even while the Ethernet link remains up. Reserve addresses for the correct MACs.
+Check the System cards and system log under **Diagnostics** first. WiFi and Ethernet have separate IP addresses; a duplicate static IP can cause HTTP, WebSocket and OTA failures even while the Ethernet link remains up. Reserve addresses for the correct MACs.
 
 The firmware retries network/MQTT connections automatically. MQTT uses reconnect backoff and transport recovery rather than restarting the ESP after five failed attempts. If WiFi remains unavailable and Ethernet is also unavailable, network recovery can eventually restart the ESP. The System page shows the last restart reason.
 
@@ -470,7 +476,7 @@ Use the read topics for status and the documented `setvalue` topics for changes.
 
 ## OTA update fails
 
-Check that you selected the OTA image for the correct device and exported the configuration. Read the SYSTEM log for the exact error. Verify stable power and network connectivity; if WiFi and Ethernet are both configured, compare them and check for duplicate IPs. Do not interrupt power during installation. If the device cannot be recovered over the network, use the USB flash image.
+Check that you selected the OTA image for the correct device and exported the configuration. Read the system log under **Diagnostics** for the exact error. Verify stable power and network connectivity; if WiFi and Ethernet are both configured, compare them and check for duplicate IPs. Do not interrupt power during installation. If the device cannot be recovered over the network, use the USB flash image.
 
 # ❗️ use at own risk ❗️
 

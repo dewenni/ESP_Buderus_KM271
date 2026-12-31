@@ -51,4 +51,5 @@ struct LogBatch {
 };
 uint32_t logRevision(e_logTyp typ);
 void readLogBatch(e_logTyp typ, bool full, uint32_t cursor, LogBatch &batch);
+void setLogRecording(bool enabled);
 void setLogLevel(uint8_t level);

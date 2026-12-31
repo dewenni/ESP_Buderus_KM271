@@ -22,8 +22,7 @@ class TimerLoggingTests(unittest.TestCase):
 
         ring = '\n'.join(function(signature) for signature in (
             'static void storeLogLine(', 'void addLogBuffer('))
-        # Compile the actual CONFIG route; other message types are unrelated.
-        route = source[source.index('void km271Msg('):].split('  case KM_TYP_STATUS:', 1)[0] + 'default: break; }}'
+        route = function('void km271Msg(')
         harness = r'''
 #include <cassert>
 #include <cctype>
@@ -37,8 +36,10 @@ static constexpr uint32_t LOG_REVISION_MASK = 0x7fffffffU;
 #define portEXIT_CRITICAL(x) ((void)0)
 s_logdata *getLogBuffer(e_logTyp typ) { return typ == SYSLOG ? &sysLog : typ == KMLOG ? &kmLog : nullptr; }
 namespace EspStrUtil { const char *getDateTimeString() { return "30.11.2026 - 19:53:20"; } }
-constexpr int LOG_FILTER_VALUES = 1;
-static struct { struct {bool enable = true, config_retain = true; const char *topic = "buderus";} mqtt; struct {bool enable = true; int filter = LOG_FILTER_VALUES;} log; } config;
+enum { LOG_FILTER_ALARM, LOG_FILTER_INFO, LOG_FILTER_VALUES, LOG_FILTER_UNKNOWN, LOG_FILTER_DEBUG };
+enum { MSG_FILTER_ALARM, MSG_FILTER_INFO };
+void addPushoverMsg(const char *) {}
+static struct { struct {bool enable = true, config_retain = true; const char *topic = "buderus";} mqtt; struct {bool enable = false; int filter = 0;} pushover; struct {bool enable = true; int filter = LOG_FILTER_VALUES;} log; } config;
 static struct {bool km271Stream = true;} telnetIF;
 static struct {std::string value; void println(const char *text) {value = text;}} telnet;
 static std::string mqttTopic, mqttValue;
@@ -47,6 +48,17 @@ static void mqttPublish(const char *topic, const char *value, bool retained) { m
 '''
         checks = r'''
 int main() {
+  config.log.filter = LOG_FILTER_INFO;
+  km271Msg(KM_TYP_ALARM, "alarm1", "active");
+  assert(kmLog.count == 1 && telnet.value == "alarm1 = active");
+  km271Msg(KM_TYP_MESSAGE, "connected", "");
+  assert(kmLog.count == 2 && telnet.value.find("connected") != std::string::npos);
+  config.log.filter = LOG_FILTER_ALARM;
+  km271Msg(KM_TYP_MESSAGE, "ignored", "");
+  assert(kmLog.count == 2 && telnet.value.find("ignored") == std::string::npos);
+  km271Msg(KM_TYP_ALARM, "alarm2", "active");
+  assert(kmLog.count == 3 && telnet.value == "alarm2 = active");
+  config.log.filter = LOG_FILTER_VALUES;
   const char *timestamp = "[30.11.2026 - 19:53:20]  ";
   const char *values[] = {
     "SP40: Sun 24:00  (Off)  | SP41: Sun 24:00  (Off)  | SP42: Sun 24:00  (Off) ",

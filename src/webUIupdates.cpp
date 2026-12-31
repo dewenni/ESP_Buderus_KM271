@@ -84,6 +84,7 @@ void updateAllElements() {
   webUI.wsUpdateWebLanguage(LANG::CODE[config.lang]);
   webUI.wsUpdateWebText("history_series_mask", static_cast<long>(config.history_series), false);
   webUI.wsShowElementClass("simModeBar", config.sim.enable);
+  webUpdateLog(true);
 
   if (setupMode) {
     webUI.wsShowElementClass("setupModeBar", true);

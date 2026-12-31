@@ -34,23 +34,35 @@ const char *errOkString(uint8_t value) {
   return ret_str;
 }
 
-// The selected source remains shared across browsers, as in the previous logger.
-static e_logTyp logType = SYSLOG;
-
-void webClearLog() { clearLogBuffer(logType); }
-
-void webSetLogType(e_logTyp typ) {
-  logType = typ;
-  webUI.wsUpdateWebValue("p10_logger_type", static_cast<long>(logType));
+// The cursor's high bit identifies the source. EspWebUI skips allocation when
+// no client is connected. Only notify it about sources that actually changed.
+void webUpdateLog(bool force) {
+  static uint32_t lastSystem, lastKm;
+  static int8_t lastLevel, lastMode, lastOrder, lastKmOrder;
+  const uint32_t system = logRevision(SYSLOG), km = logRevision(KMLOG);
+  const int level = config.log.system ? config.log.level : 0;
+  const int mode = config.log.enable && config.log.filter != LOG_FILTER_SYSTEM ? config.log.filter : -1;
+  if (force || level != lastLevel) webUI.wsUpdateWebText("cfg_logger_level", long(level), true);
+  if (force || mode != lastMode) webUI.wsUpdateWebText("cfg_logger_filter", long(mode), true);
+  if (force || system != lastSystem || config.log.order != lastOrder)
+    webUI.wsNotifyLogChanged(system, config.log.order);
+  if (force || km != lastKm || config.log.km_order != lastKmOrder)
+    webUI.wsNotifyLogChanged(km, config.log.km_order);
+  lastLevel = level;
+  lastMode = mode;
+  lastSystem = system;
+  lastKm = km;
+  lastOrder = config.log.order;
+  lastKmOrder = config.log.km_order;
 }
-
-void webUpdateLog() { webUI.wsNotifyLogChanged(logRevision(logType), config.log.order); }
 
 // Called on the loop task, with one small batch per browser request.
 void webReadLogBatch(uint32_t clientId, const char *value) {
   JsonDocument request;
   if (deserializeJson(request, value) || !request["request"].is<uint32_t>() ||
       (!request["cursor"].isNull() && !request["cursor"].is<uint32_t>())) return;
+  if (!request["source"].is<uint8_t>() || request["source"].as<uint8_t>() > KMLOG) return;
+  const e_logTyp logType = request["source"].as<uint8_t>() == KMLOG ? KMLOG : SYSLOG;
   LogBatch batch;
   readLogBatch(logType, request["cursor"].isNull(), request["cursor"] | 0U, batch);
   JsonDocument reply;
@@ -59,7 +71,7 @@ void webReadLogBatch(uint32_t clientId, const char *value) {
   reply["cursor"] = batch.cursor;
   reply["reset"] = batch.reset;
   reply["more"] = batch.more;
-  reply["order"] = config.log.order;
+  reply["order"] = logType == KMLOG ? config.log.km_order : config.log.order;
   reply["limit"] = MAX_LOG_LINES;
   reply["source"] = static_cast<uint8_t>(logType);
   JsonArray entries = reply["entries"].to<JsonArray>();

@@ -30,51 +30,91 @@
     <!-- Tab-Content -->
     <main class="container">
       <!--SECTION-START-->
-      <!-- Logger-Inhalt hier -->
-      <div id="tab10" data-log-live class="tab-content information-page">
-        <header class="page-heading log-heading">
-          <div><h1 data-i18n="logger"></h1><p data-i18n="info_log_subtitle"></p></div>
-          <label class="log-recording"><span data-i18n="info_log_recording"></span><input name="log_enable" type="checkbox" role="switch" id="cfg_logger_enable" /></label>
+      <div id="tab10" class="tab-content information-page">
+        <header class="page-heading">
+          <h1 id="diagnostics_title" data-i18n="diagnostics"></h1>
+          <p data-i18n="diagnostics_subtitle"></p>
         </header>
-<div class="log-toolbar">
-<div><label for="p10_logger_type" data-i18n="info_log_source"></label><select
-                id="p10_logger_type"
-                onchange="changeLogType(this)">
-                <option value="0" data-i18n="log_type_1"></option>
-                <option value="1" data-i18n="log_type_2"></option>
+        <section class="settings-category-list diagnostics-nav" aria-labelledby="diagnostics_title">
+          <button type="button" data-ui-local data-diagnostic="system" aria-controls="p10_log_view" aria-pressed="true" data-i18n="system_log"></button>
+          <button type="button" data-ui-local data-diagnostic="km271" aria-controls="p10_log_view" aria-pressed="false">
+            <span data-i18n="km271_diagnostics"></span><span data-i18n="km271_short"></span>
+          </button>
+          <button type="button" data-ui-local data-diagnostic="crash" aria-controls="p12_crash_panel" aria-pressed="false">
+            <span data-i18n="crash_title"></span><span data-i18n="crash_short"></span>
+          </button>
+        </section>
+        <div id="p10_log_view">
+          <article class="card km271-diagnostics" id="p10_km271" hidden>
+            <dl>
+              <div><dt data-i18n="km271_connection"></dt><dd data-info-state="connection" data-km271-value="p09_km271_logmode">—</dd></div>
+              <div><dt data-i18n="received"></dt><dd data-km271-value="p09_km271_rx">—</dd></div>
+              <div><dt data-i18n="sent"></dt><dd data-km271-value="p09_km271_tx">—</dd></div>
+            </dl>
+            <input type="hidden" id="cfg_debug_enable" />
+            <input type="hidden" id="cfg_debug_filter" />
+            <p class="information-note" id="km_debug_hint" data-i18n="km_debug_hint"></p>
+          </article>
+          <div class="log-toolbar" data-connection-required>
+            <div id="log_level_field">
+              <input type="hidden" id="cfg_logger_system" />
+              <input type="hidden" id="cfg_logger_enable" />
+              <label for="cfg_logger_level" data-i18n="info_log_level"></label>
+              <select id="cfg_logger_level">
+                <option value="0" data-i18n="off"></option>
+                <option value="1" data-i18n="log_errors"></option>
+                <option value="2" data-i18n="log_warnings"></option>
+                <option value="3" data-i18n="log_info"></option>
+                <option value="4" data-i18n="log_debug"></option>
               </select>
-</div>
-<div id="log_level_field"><label for="cfg_logger_level" data-i18n="info_log_level"></label><select
-                id="cfg_logger_level">
-                <option value="1" data-i18n="log_level_1"></option>
-                <option value="2" data-i18n="log_level_2"></option>
-                <option value="3" data-i18n="log_level_3"></option>
-                <option value="4" data-i18n="log_level_4"></option>
-              </select>
-</div>
-<div id="log_filter_field"><label for="cfg_logger_filter" data-i18n="filter"></label><select
-                id="cfg_logger_filter">
+            </div>
+            <div id="log_filter_field" hidden>
+              <label for="cfg_logger_filter" data-i18n="km271_mode"></label>
+              <select id="cfg_logger_filter">
+                <option value="-1" data-i18n="off"></option>
                 <option value="0" data-i18n="log_mode_1"></option>
                 <option value="1" data-i18n="log_mode_2"></option>
                 <option value="2" data-i18n="log_mode_3"></option>
                 <option value="3" data-i18n="log_mode_4"></option>
                 <option value="4" data-i18n="log_mode_5"></option>
               </select>
-</div>
-<div><label for="cfg_logger_order" data-i18n="info_log_order"></label><select
-                id="cfg_logger_order">
-                <option value="0" data-i18n="sort_down"></option>
-                <option value="1" data-i18n="sort_up"></option>
+            </div>
+            <div id="log_order_field">
+              <label for="cfg_logger_order" data-i18n="info_log_order"></label>
+              <select id="cfg_logger_order">
+                <option value="1" data-i18n="log_newest"></option>
+                <option value="0" data-i18n="log_oldest"></option>
               </select>
-</div>
-<div class="tools-actions"><button id="p10_log_refresh_btn" data-ui-local data-i18n="refresh"></button><button id="p10_log_clr_btn" data-i18n="clear"></button>
-</div>
-</div>
-<article class="card log-panel">
-<div id="p10_log_output" role="log">
-</div>
-</article>
-</div>
+            </div>
+            <div id="km_order_field" hidden>
+              <label for="cfg_logger_km_order" data-i18n="info_log_order"></label>
+              <select id="cfg_logger_km_order">
+                <option value="1" data-i18n="log_newest"></option>
+                <option value="0" data-i18n="log_oldest"></option>
+              </select>
+            </div>
+            <div class="tools-actions">
+              <button id="p10_log_refresh_btn" data-ui-local data-i18n="refresh"></button>
+              <button id="p10_log_clr_btn" data-ui-local data-i18n="clear"></button>
+            </div>
+          </div>
+          <article class="card log-panel">
+            <p id="p10_log_empty" class="information-note" hidden data-i18n="log_empty"></p>
+            <div id="p10_log_output" role="log"></div>
+          </article>
+        </div>
+        <article class="card" id="p12_crash_panel" data-connection-required hidden>
+          <h2 class="table-header" data-i18n="crash_title"></h2>
+          <p data-i18n="crash_hint"></p>
+          <p id="p12_crash_status" role="status" aria-live="polite"></p>
+          <pre id="p12_crash_summary" hidden style="white-space: pre-wrap; overflow-wrap: anywhere"></pre>
+          <div class="tools-actions">
+            <button type="button" data-ui-local id="p12_crash_info" data-i18n="crash_info"></button>
+            <button type="button" data-ui-local id="p12_crash_download" data-i18n="crash_download" disabled></button>
+            <button type="button" data-ui-local id="p12_crash_erase" data-i18n="crash_erase" disabled></button>
+          </div>
+        </article>
+      </div>
       <!--SECTION-END-->
     </main>
     <!-- Footer -->

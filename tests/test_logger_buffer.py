@@ -10,6 +10,10 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 class LoggerBufferTests(unittest.TestCase):
+    @unittest.skipUnless(shutil.which('node'), 'Requires Node.js 18+')
+    def test_browser_sources(self):
+        subprocess.run(['node', '--test', 'tests/diagnostics.test.cjs'], cwd=ROOT, check=True)
+
     @unittest.skipUnless(shutil.which('c++'), 'Requires a C++17 compiler with sanitizers')
     def test_both_sources_and_source_switch(self):
         source = (ROOT / 'src/message.cpp').read_text()
@@ -115,12 +119,24 @@ int main() {
   captureLogFragment("fresh\n", &wifiTask, "time");
   readLogBatch(SYSLOG, true, 0, batch);
   assert(batch.count == 1 && strcmp(batch.entries[0], "[time]  fresh") == 0);
+  const auto beforePause = logRevision(SYSLOG);
+  captureLogFragment("unfinished", &wifiTask, "time");
+  setLogRecording(false);
+  captureLogFragment("ignored\n", &wifiTask, "time");
+  assert(logRevision(SYSLOG) == beforePause);
+  const auto beforeKm = logRevision(KMLOG);
+  addLogBuffer(KMLOG, "still recording");
+  assert(logRevision(KMLOG) != beforeKm);
+  setLogRecording(true);
+  captureLogFragment("resumed\n", &wifiTask, "time");
+  readLogBatch(SYSLOG, false, beforePause, batch);
+  assert(batch.count == 1 && !strstr(batch.entries[0], "unfinished") && strstr(batch.entries[0], "resumed"));
   puts("PASS: both logger buffers, 150 rows, bounded batches, overwrite, clear, wrap and source switches.");
 }
 '''.replace('#include <cassert>', '#include <cassert>\n#include <initializer_list>').replace('HEADER', header).replace('PENDING', source[
     source.index('struct PendingLogLine {'):source.index('// Reserve the high cursor')]
 ).replace('FUNCTIONS', '\n'.join(function(name) for name in (
-            'getLogBuffer', 'storeLogLine', 'captureLogFragment', 'clearLogBuffer', 'logRevision', 'readLogBatch', 'addLogBuffer')))
+            'getLogBuffer', 'storeLogLine', 'setLogRecording', 'captureLogFragment', 'clearLogBuffer', 'logRevision', 'readLogBatch', 'addLogBuffer')))
         with tempfile.TemporaryDirectory(prefix='buderus-logger-') as directory:
             cpp = Path(directory) / 'test.cpp'
             cpp.write_text(code)

@@ -1353,3 +1353,20 @@ This patch frees about **88 KiB of flash** on both ESP32 and ESP32-S3. The class
 ## Upgrade
 
 Use the OTA image for your chip in the WebUI. This patch fits the existing 1,920 KiB OTA slots. [OTA update instructions](https://github.com/dewenni/ESP_Buderus_KM271/blob/v6.2.0/README.md#ota-updates) · [Deutsche Anleitung](https://github.com/dewenni/ESP_Buderus_KM271/blob/v6.2.0/README_DE.md#ota-updates)
+
+---
+
+# Unreleased
+
+## KM271 diagnostics
+
+Check the Logamatic connection and traffic counters alongside live messages. Each browser can follow its own log. Pause and sort the system and KM271 logs independently. Both buffers still hold 150 lines each. The combined alarm and information mode now includes active alarms.
+
+![KM271 diagnostics](https://raw.githubusercontent.com/dewenni/ESP_Buderus_KM271/main/Doc/weubui_logger_km271-en.png)
+
+## Maintenance and updates
+
+- Open crash reports under **Diagnostics**. **Maintenance** groups local and GitHub updates, configuration backups and a confirmed ESP restart.
+- Active tabs use a straight amber underline. Both update methods show amber progress bars.
+- Interrupted browser uploads time out after 60 seconds without flash progress. Repeated error callbacks now preserve the first error and restore an active watchdog only once.
+- Existing configurations keep their KM271 recording mode and sort order. Changing system severity leaves the KM271 log intact.

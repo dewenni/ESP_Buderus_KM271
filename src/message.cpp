@@ -32,6 +32,7 @@ struct PendingLogLine {
   bool escape = false;
 };
 static PendingLogLine pendingLogLines[4];
+static bool logRecording = true;
 static unsigned nextPendingLogLine = 0;
 // Reserve the high cursor bit for the log source, so changing sources resets readers.
 static constexpr uint32_t LOG_REVISION_MASK = 0x7fffffffU;
@@ -199,6 +200,10 @@ static void storeLogLine(s_logdata &data, const char *message, const char *times
 
 static void captureLogFragment(const char *fragment, TaskHandle_t task, const char *timestamp) {
   portENTER_CRITICAL(&logMux);
+  if (!logRecording) {
+    portEXIT_CRITICAL(&logMux);
+    return;
+  }
   PendingLogLine *line = nullptr;
   for (auto &pending : pendingLogLines) {
     if (pending.task == task) { line = &pending; break; }
@@ -283,6 +288,15 @@ void clearLogBuffer(e_logTyp typ) {
   data->revision = (data->revision + 1) & LOG_REVISION_MASK;
   for (int i = 0; i < MAX_LOG_LINES; i++) {
     memset(data->buffer[i], 0, sizeof(data->buffer[i]));
+  }
+  portEXIT_CRITICAL(&logMux);
+}
+
+void setLogRecording(bool enabled) {
+  portENTER_CRITICAL(&logMux);
+  logRecording = enabled;
+  if (!enabled) {
+    for (auto &pending : pendingLogLines) pending = PendingLogLine{};
   }
   portEXIT_CRITICAL(&logMux);
 }
@@ -428,11 +442,11 @@ void km271Msg(e_kmMsgTyp typ, const char *desc, const char *value) {
       snprintf(tmpMsg, sizeof(tmpMsg), "%s = %s", desc, value);
       addPushoverMsg(tmpMsg);
     }
-    if (config.log.enable && config.log.filter == LOG_FILTER_ALARM) {
+    if (config.log.enable && (config.log.filter == LOG_FILTER_ALARM || config.log.filter == LOG_FILTER_INFO)) {
       snprintf(tmpMsg, sizeof(tmpMsg), "%s = %s", desc, value);
       addLogBuffer(KMLOG, tmpMsg);
     }
-    if (telnetIF.km271Stream && config.log.filter == LOG_FILTER_ALARM) {
+    if (telnetIF.km271Stream && (config.log.filter == LOG_FILTER_ALARM || config.log.filter == LOG_FILTER_INFO)) {
       snprintf(tmpMsg, sizeof(tmpMsg), "%s = %s", desc, value);
       telnet.println(tmpMsg);
     }

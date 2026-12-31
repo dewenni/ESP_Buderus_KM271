@@ -557,33 +557,32 @@ void webCallback(const char *elementId, const char *value) {
     ESP.restart();
   }
 
-  // Logger
-  if (strcmp(elementId, "cfg_logger_enable") == 0) {
-    config.log.enable = EspStrUtil::stringToBool(value);
-  }
-  if (strcmp(elementId, "p10_logger_type") == 0) {
-    if (strtoul(value, NULL, 10) == 0) {
-      webSetLogType(SYSLOG);
-    } else {
-      webSetLogType(KMLOG);
+  // Pausing one recording keeps its last setting and the other log intact.
+  if (!strcmp(elementId, "cfg_logger_filter")) {
+    if (!strcmp(value, "-1")) {
+      config.log.enable = false;
+    } else if (value[0] >= '0' && value[0] <= '4' && !value[1]) {
+      config.log.enable = true;
+      if (config.log.filter != value[0] - '0') {
+        config.log.filter = value[0] - '0';
+        clearLogBuffer(KMLOG);
+      }
     }
   }
-  if (strcmp(elementId, "cfg_logger_filter") == 0) {
-    // indexes LOG_FILTER[][6] - clamp like cfg_lang above, otherwise a crafted
-    // WebSocket frame leaves the device one log write away from a wild read
-    config.log.filter = constrain((int)strtoul(value, NULL, 10), 0, LOG_FILTER_SYSTEM);
-    clearLogBuffer(KMLOG);
+  if (!strcmp(elementId, "cfg_logger_level") && value[0] >= '0' && value[0] <= '4' && !value[1]) {
+    const int level = value[0] - '0';
+    config.log.system = level != 0;
+    setLogRecording(config.log.system);
+    if (level && level != config.log.level) {
+      config.log.level = level;
+      setLogLevel(level);
+    }
   }
-  if (strcmp(elementId, "cfg_logger_level") == 0) {
-    config.log.level = strtoul(value, NULL, 10);
-    clearLogBuffer(KMLOG);
-    setLogLevel(config.log.level);
-  }
-  if (strcmp(elementId, "cfg_logger_order") == 0) {
-    config.log.order = strtoul(value, NULL, 10);
-  }
-  if (strcmp(elementId, "p10_log_clr_btn") == 0) {
-    webClearLog();
+  if (!strcmp(elementId, "cfg_logger_order")) config.log.order = !strcmp(value, "1");
+  if (!strcmp(elementId, "cfg_logger_km_order")) config.log.km_order = !strcmp(value, "1");
+  if (!strcmp(elementId, "p10_log_clr_btn")) {
+    if (!strcmp(value, "0")) clearLogBuffer(SYSLOG);
+    if (!strcmp(value, "1")) clearLogBuffer(KMLOG);
   }
   // Simulation
   if (strcmp(elementId, "cfg_sim_enable") == 0) {

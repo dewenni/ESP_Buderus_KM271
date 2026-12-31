@@ -128,10 +128,12 @@ struct s_cfg_debug {
 };
 
 struct s_cfg_log {
-  bool enable = true;
-  int filter;
-  int order;
-  int level;
+  bool enable = true; // KM271 recording (legacy backup key)
+  bool system = true;
+  uint8_t km_order = 1;
+  int filter = LOG_FILTER_ALARM;
+  int order = 1;
+  int level = 3;
 };
 
 struct s_cfg_sensor {

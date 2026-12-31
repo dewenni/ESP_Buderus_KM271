@@ -11,6 +11,7 @@ document.addEventListener("DOMContentLoaded", () => {
       panel.scrollIntoView({ block: "start", behavior: "smooth" });
     }
     const button = event.target.closest("[data-help-page]");
+    if (button?.dataset.helpPage === "tab10") document.querySelector('[data-diagnostic="km271"]').click();
     if (button) document.querySelector(`.nav-list a[data-tab="${button.dataset.helpPage}"]`).click();
   });
 });

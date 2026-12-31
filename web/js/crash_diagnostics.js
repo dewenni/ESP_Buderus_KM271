@@ -28,7 +28,10 @@ function initCrashDiagnostics() {
   const connected = () => typeof ws !== "undefined" && ws && ws.readyState === WebSocket.OPEN && !isGitHubPages();
   let state, pending, sequence = 0, busy = false, result = "";
   function render() {
-    status.textContent = result ? text(result) : state ? text(state.state) + (state.size ? ` (${state.size} B)` : "") : "";
+    if (isGitHubPages()) {
+      status.dataset.i18n = "crash_none";
+      status.textContent = text("crash_none");
+    } else status.textContent = result ? text(result) : state ? text(state.state) + (state.size ? ` (${state.size} B)` : "") : "";
     buttons[0].disabled = busy || !connected();
     buttons[1].disabled = busy || !connected() || state?.state !== "crash_available";
     buttons[2].disabled = busy || !connected() || !state || ["crash_none", "crash_no_partition"].includes(state.state);
@@ -65,8 +68,10 @@ function initCrashDiagnostics() {
     catch (error) { result = error.message; }
     finally { busy = false; render(); }
   }
-  panel.addEventListener("toggle", () => { if (panel.open) refresh(); });
-  window.addEventListener("webui:connected", () => { if (panel.open) refresh(); else render(); });
+  window.addEventListener("webui:connected", () => {
+    if (!panel.hidden && document.getElementById("tab10").classList.contains("active")) refresh();
+    else render();
+  });
   get("cfg_lang").addEventListener("change", render);
   buttons.forEach((button, index) => button.addEventListener("click", async () => {
     if (busy || !connected()) return;
@@ -106,4 +111,5 @@ function initCrashDiagnostics() {
     finally { password = ""; busy = false; render(); }
   }));
   render();
+  return refresh;
 }

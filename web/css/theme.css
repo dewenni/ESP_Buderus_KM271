@@ -1,4 +1,3 @@
-/* Buderus design trial. Keep the palette here until it is shared with Jarolift. */
 :root,
 [data-theme="light"],
 [data-theme="dark"] {
@@ -83,6 +82,11 @@ details[open] { background: var(--ui-surface); }
 
 /* Keep the existing desktop sidebar and mobile top-menu breakpoints. */
 .sidebar { width: var(--ui-sidebar-width); background: var(--ui-background); color: var(--ui-text); border-right: 1px solid var(--ui-border); }
+.sidebar .nav-system-start, .topMenu details.dropdown > .nav-list > li.nav-system-start {
+  border-top: 1px solid var(--ui-border);
+  margin-top: 0.5rem;
+  padding-top: 0.5rem;
+}
 .sidebar li a { background: transparent; color: var(--ui-muted); padding: 0.65rem 0.8rem; min-height: 44px; border-radius: 8px; }
 .sidebar li a:hover { background: var(--ui-rail); color: var(--ui-text); }
 .sidebar li a.active { background: var(--ui-selected); color: var(--ui-text); }
@@ -131,6 +135,7 @@ details[open] { background: var(--ui-surface); }
 .app-connection { color: var(--ui-muted); font-size: 0.85rem; white-space: nowrap; }
 .app-connection::before { content: ""; display: inline-block; width: 0.65em; height: 0.65em; border-radius: 50%; background: var(--pico-del-color); margin-right: 0.5em; }
 .app-connection.is-connected::before { background: var(--ui-connected); }
+.app-connection.is-demo::before { background: var(--ui-accent); }
 .sidebar { top: 56px; height: calc(100% - 56px); }
 .home-section { position: fixed; top: 71px; bottom: var(--pico-spacing); margin-bottom: 0; left: var(--ui-sidebar-width); width: calc(100% - var(--ui-sidebar-width)); overflow-y: auto; }
 .page-heading { margin-bottom: 1.5rem; }
@@ -225,7 +230,6 @@ table tr:last-child td, table tr:last-child th { border-bottom: 0; }
 .dashboard-status .dash-icon { position: absolute; top: 0.9rem; right: 0.9rem; width: 18px; min-width: 0; height: 18px; background: transparent; opacity: 0.65; }
 .dashboard-status .dash-icon i { width: 100%; height: 100%; background-size: contain; }
 .dashboard-status > .is-active .dash-content .value { color: var(--ui-accent); }
-#ota_progress_bar { --pico-progress-color: var(--ui-accent); accent-color: var(--ui-accent); }
 .dashboard-trends { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr)); max-width: calc(3 * 512px + 2rem); gap: 1rem; align-items: start; }
 .dashboard-trends > .dash { width: 100%; min-width: 0; max-width: none; border-radius: 0.75rem; }
 
@@ -267,8 +271,35 @@ table tr:last-child td, table tr:last-child th { border-bottom: 0; }
 .settings-field--medium > input { width: 12rem; }
 .settings-field--wide { grid-column: 1 / -1; }
 .settings-field--wide > input { width: 100%; }
-.settings-category-list button[aria-pressed="true"] { background: var(--ui-selected); color: var(--ui-text); }
-.settings-category-list button:hover { background: var(--ui-rail); color: var(--ui-text); }
+/* The active tab shares the baseline with the rest of the navigation. */
+.settings-layout[data-settings-layout="tabs"] .settings-category-list,
+.diagnostics-nav.settings-category-list {
+  display: flex;
+  gap: 0.35rem;
+  padding: 0;
+  border-bottom: 1px solid var(--ui-border);
+}
+.settings-category-list button {
+  position: relative;
+  width: auto;
+  min-height: 46px;
+  padding: 0.65rem 0.9rem;
+  border-radius: 0;
+  color: var(--ui-muted);
+  text-align: center;
+}
+.settings-category-list button:hover,
+.settings-category-list button[aria-pressed="true"] { background: transparent; color: var(--ui-text); }
+.equipment-tabs [role=tab]:focus-visible,
+.settings-category-list button:focus-visible { outline: 2px solid var(--ui-target); outline-offset: -2px; }
+.equipment-tabs [aria-selected=true]::after,
+.settings-category-list button[aria-pressed="true"]::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 -1px;
+  height: 2px;
+  background: var(--ui-accent);
+}
 
 /* Connection status and manual reload share one desktop/mobile header. */
 .app-connection-actions { display: flex; align-items: center; gap: 0.5rem; justify-self: end; min-width: 0; max-width: 100%; }

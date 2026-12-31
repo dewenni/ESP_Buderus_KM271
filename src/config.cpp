@@ -88,7 +88,11 @@ void configFinalCheck() {
   config.mqtt.lang = constrain(config.mqtt.lang, 0, MAX_LANG - 1);
   config.log.filter = constrain(config.log.filter, 0, LOG_FILTER_SYSTEM);
 
-  // set log level
+  // Older configurations used zero as the fallback for Debug.
+  if (config.log.level < 1 || config.log.level > 4) config.log.level = 4;
+  config.log.order = config.log.order == 1;
+  config.log.km_order = config.log.km_order == 1;
+  setLogRecording(config.log.system);
   setLogLevel(config.log.level);
 
   if (config.oilmeter.use_hardware_meter && config.oilmeter.debounce_time == 0) {
@@ -523,6 +527,8 @@ void configSaveToFile() {
   doc["pushover"]["filter"] = config.pushover.filter;
 
   doc["logger"]["enable"] = config.log.enable;
+  doc["logger"]["system"] = config.log.system;
+  doc["logger"]["km_order"] = config.log.km_order;
   doc["logger"]["filter"] = config.log.filter;
   doc["logger"]["order"] = config.log.order;
   doc["logger"]["level"] = config.log.level;
@@ -785,6 +791,9 @@ void configLoadFromFile() {
     loadCfg(config.log.filter, doc["logger"]["filter"]);
     loadCfg(config.log.order, doc["logger"]["order"]);
     loadCfg(config.log.level, doc["logger"]["level"]);
+    loadCfg(config.log.system, doc["logger"]["system"]);
+    config.log.km_order = config.log.order == 1;
+    loadCfg(config.log.km_order, doc["logger"]["km_order"]);
   }
 
   if (config.auth.enable && (!config.auth.user[0] || !config.auth.password[0])) {
