@@ -22,6 +22,7 @@ Enable MQTT under **Settings → Integrations → MQTT** and configure broker, p
 | --- | --- | --- |
 | `<base>/config/<name>` | Logamatic configuration, text with units or choice labels | configurable |
 | `<base>/status/<name>` | Logamatic measurements and operating states | no |
+| `<base>/alarm/external_input` | External alarm input, independent of language | yes |
 | `<base>/alarm/<name>` | Four error-memory slots, open and cleared messages | no |
 | `<base>/sensor/<name>` | Optional OneWire sensor, temperature in °C as a number without unit | no |
 | `<base>/oilcounter` | Hardware counter in hundredths of a litre | yes |
@@ -301,6 +302,12 @@ Complete topic: `<base>/status/<name>`.
 | `ERR_Alarmstatus_80` | `err_alarm_80` | `0` / `1` |
 
 ## Alarm messages
+
+**External alarm input** · `<base>/alarm/external_input` reports `1` for alarm and `0` for idle. `None` means unknown, for example during initial debouncing or if the GPIO is unavailable. The ESP publishes the retained state on each change and MQTT reconnect. After disabling the input and restarting, the next connection clears the retained value.
+
+Home Assistant discovers a `binary_sensor` with device class `problem`. Renaming the input preserves its ID. Disabling the input removes the entity on the next discovery pass.
+
+**Logamatic message memory**
 
 Complete topic: `<base>/alarm/<name>`.
 

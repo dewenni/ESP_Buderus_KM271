@@ -287,11 +287,26 @@ This page shows general Logamatic data such as building type, language, display 
 
 ## Alarms
 
+### External alarm input
+
+Under **Settings → Device → External alarm input**, name a digital input such as “Oil tank leak warning”. It works independently of Logamatic alarm reception and the oil counter.
+
+1. Select an unused GPIO. The default `-1` disables the input, including when restoring an older backup. If reusing the oil counter pin, clear its previous assignment first.
+2. Choose **Active low** or **Active high** to match the signal. The external circuit must provide a defined idle level. Debouncing applies to both transitions and defaults to 500 ms (range 0–10,000 ms).
+3. For optional alarm and all-clear notifications, enable Pushover here and configure it under **Integrations**. The existing Pushover client uses unencrypted HTTP.
+4. Restart the ESP. Check the idle state, a test alarm and the all-clear under **Alarms**. An unavailable or conflicting pin appears as an error.
+
+An alarm present at startup is reported after debouncing. An active alarm shows a dashboard warning and a red dot in the menu. The start time appears only if the ESP observed the transition with a valid clock. State changes appear in the system log and via [MQTT](Doc/MQTT.md#alarm-messages). The external input uses no Logamatic memory slot.
+
+The [J6 guide](https://github.com/the78mole/km271-wifi/blob/main/DOC/Lichtsensor/README.md) lists GPIO 34 on ESP32 and GPIO 7 on ESP32-S3 for CH6 on pin 4. Check your board revision. The proposed light sensor is untested. This supplementary indicator cannot replace a safety device.
+
+### Logamatic message memory
+
 When alarm messages are enabled, the page shows the Logamatic's four message-memory slots, divided into open messages without a cleared time and history entries with one. Occurred and cleared times show relative days (today, yesterday or n days ago) and the time of day when available. Active open messages highlight the alarm item in desktop and mobile navigation.
 
 “No open alarms” is shown only after all four slots have been received. Incomplete data, disabled monitoring and connection loss are marked explicitly; after a connection loss, cached messages show only the last known state. This is a view of controller memory, not a complete event archive. Use the Logamatic's own display as a diagnostic source.
 
-<img src="Doc/weubui_alarm-en.png" alt="Open alarm messages and Logamatic message history" width="750">
+<img src="Doc/weubui_alarm-en.png" alt="Simulated external tank alarm and Logamatic message memory" width="750">
 
 ## System
 

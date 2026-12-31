@@ -1,4 +1,5 @@
 #include <mqtt.h>
+#include <alarmInput.h>
 #include <mqttCustom.h>
 #include <basics.h>
 #include <WiFiMgn.h>
@@ -22,6 +23,7 @@ static muTimer km271sendTimer;
 
 void mqttCustomConnected() {
   sendWiFiInfo();
+  publishAlarmInput();
   mqttSubscribe(addTopic("/cmd/#"));
   mqttSubscribe(addTopic("/setvalue/#"));
   const auto &settings = mqttGetConnectionConfig();

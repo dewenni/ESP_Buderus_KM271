@@ -22,6 +22,7 @@ MQTT unter **Einstellungen → Integrationen → MQTT** aktivieren und Broker, P
 | --- | --- | --- |
 | `<basis>/config/<name>` | Logamatic-Konfiguration, Textwerte mit Einheiten oder Auswahltexten | einstellbar |
 | `<basis>/status/<name>` | Messwerte und Betriebszustände der Logamatic | nein |
+| `<basis>/alarm/external_input` | Externer Alarmeingang, unabhängig von der Sprache | ja |
 | `<basis>/alarm/<name>` | Vier Fehlerspeicherplätze, offene und beendete Meldungen | nein |
 | `<basis>/sensor/<name>` | Optionaler OneWire-Sensor, Temperatur in °C als Zahl ohne Einheit | nein |
 | `<basis>/oilcounter` | Hardware-Zählerstand in Hundertsteln Liter | ja |
@@ -301,6 +302,12 @@ Vollständiges Topic: `<basis>/status/<name>`.
 | `ERR_Alarmstatus_80` | `err_alarm_80` | `0` / `1` |
 
 ## Alarmmeldungen
+
+**Externer Alarmeingang** · `<basis>/alarm/external_input` meldet `1` bei Alarm und `0` im Ruhezustand. `None` bedeutet unbekannt, etwa während der ersten Entprellung oder bei einem GPIO-Konflikt. Der ESP veröffentlicht den Zustand mit Retain nach jeder Änderung und nach erneuter MQTT-Verbindung. Nach Deaktivierung und Neustart löscht er den gespeicherten Wert bei der nächsten Verbindung.
+
+Home Assistant erkennt den Eingang über Discovery als `binary_sensor` der Klasse `problem`. Eine Änderung der Bezeichnung erhält die Kennung. Bei deaktiviertem Eingang entfernt der nächste Discovery-Durchlauf die Entität.
+
+**Logamatic-Meldespeicher**
 
 Vollständiges Topic: `<basis>/alarm/<name>`.
 

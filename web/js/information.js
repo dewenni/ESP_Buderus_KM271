@@ -196,7 +196,7 @@ function initRestartActions() {
   const settings = document.getElementById('tab12');
   const shortcut = document.getElementById('settings_restart');
   settings.addEventListener('change', event => {
-    if (event.target.matches('[id^="cfg_gpio_"], [id^="cfg_wifi_"], [id^="cfg_eth_"]')) shortcut.hidden = false;
+    if (event.target.matches('[id^="cfg_gpio_"], [id^="cfg_alarm_"], [id^="cfg_wifi_"], [id^="cfg_eth_"]')) shortcut.hidden = false;
   });
   for (const id of ['p12_gpio_apply', 'p12_wifi_ssid_apply_btn', 'p12_wifi_ap_apply_btn']) {
     document.getElementById(id).addEventListener('click', () => { shortcut.hidden = false; });

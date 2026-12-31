@@ -39,6 +39,8 @@ function alarmView(snapshot, browserConnected) {
 function initAlarms() {
   const content = document.getElementById("p08_alarm_content");
   const heading = document.querySelector('#tab8 [data-i18n="info_alarm_subtitle"]');
+  const external = document.getElementById("p08_input_alarm");
+  const warning = document.getElementById("p01_input_alarm");
   const navigation = document.querySelectorAll('a[data-tab="tab8"]');
   let snapshot = null, fresh = false;
   const demo = isGitHubPages();
@@ -59,10 +61,26 @@ function initAlarms() {
   const render = () => {
     const connected = demo || !!(fresh && typeof ws !== "undefined" && ws && ws.readyState === WebSocket.OPEN);
     const view = alarmView(snapshot, connected);
+    const input = snapshot?.input;
+    const inputActive = connected && input?.state === 1;
+    external.hidden = !input;
+    warning.hidden = !inputActive;
+    if (input) {
+      const status = !connected || input.state === -1 ? text("alarm_unknown") :
+        inputActive ? text("alarm_input_active") : input.state === 0 ? text("alarm_input_clear") : text("alarm_input_invalid");
+      const pin = "GPIO " + input.gpio + " · " + text(input.low ? "alarm_low" : "alarm_high");
+      const since = inputActive && input.since ? " · " + text("alarm_input_since") + " " + input.since : "";
+      external.classList.toggle("is-alarm", inputActive);
+      external.classList.toggle("is-unknown", !connected || input.state < 0);
+      external.replaceChildren(create("h2", "", input.name + " · " + status), create("p", "", pin + since));
+      if (inputActive) warning.replaceChildren(create("h2", "", input.name + " · " + status));
+    }
     const active = view.state === "active";
+    const alert = active || inputActive;
     navigation.forEach(link => {
-      link.classList.toggle("has-active-alarm", active);
-      link.setAttribute("aria-label", active ? `${text("alarm")}: ${text("alarm_active_hint")}` : text("alarm"));
+      link.parentElement.hidden = snapshot?.enabled === false && !input;
+      link.classList.toggle("has-active-alarm", alert);
+      link.setAttribute("aria-label", alert ? `${text("alarm")}: ${text("alarm_active_hint")}` : text("alarm"));
     });
     const titles = {
       loading: text("alarm_loading"), disabled: text("alarm_disabled"),

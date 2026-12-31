@@ -5,6 +5,10 @@
 #include <string>
 #include <vector>
 
+static AlarmState inputState;
+AlarmState alarmInputState() { return inputState; }
+const char *alarmInputName() { return "Leckwarnung Öltank"; }
+
 struct Publication { std::string topic, payload; bool retained; };
 static std::vector<Publication> publications;
 void mqttPublish(const char *topic, const char *payload, bool retained) {
@@ -50,6 +54,7 @@ static void cycles(unsigned count) {
 int main() {
   for (uint8_t lang = 0; lang < 2; ++lang) {
     config.mqtt.lang = lang;
+    inputState = AlarmState::Clear;
     config.mqtt.ha_topic = "homeassistant";
     config.km271.use_hc1 = config.km271.use_hc2 = config.km271.use_ww = true;
     configValues.hc2_heating_system = 1;
@@ -68,7 +73,9 @@ int main() {
     mqttDiscoveryResetConfig();
     cycles(4); report("reset");
     config.km271.use_hc1 = config.km271.use_hc2 = config.km271.use_ww = false;
-    mqttSendHaCfg_KmCfg(); report("disabled");
+    inputState = AlarmState::Disabled;
+    mqttSendHaCfg_KmCfg();
+    mqttSendHaCfg_KmMisc(); report("disabled");
     config.mqtt.ha_topic = "";
     mqttSendHaCfg_KmCfg(); report("empty_prefix");
   }

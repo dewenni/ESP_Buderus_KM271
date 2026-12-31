@@ -94,6 +94,19 @@ void mqttPublish(const char *, const char *, bool);
                 maximum = [m for m in by_phase[phase] if m.get('kind') == 'max' and m['hc2'] and m['payload']]
                 self.assertTrue(maximum)
                 self.assertEqual(float(json.loads(maximum[-1]['payload'])['max']), limit)
+            topic = 'homeassistant/binary_sensor/TestKM271/external_input/config'
+            alarm = next(m for m in by_phase['mid_pass_change'] if m['topic'] == topic)
+            doc = json.loads(alarm['payload'])
+            self.assertEqual(doc['name'], 'Leckwarnung Öltank')
+            self.assertEqual(doc['uniq_id'], 'TestKM271_external_input')
+            self.assertEqual(doc['dev_cla'], 'problem')
+            self.assertEqual(doc['stat_t'], 'buderus/alarm/external_input')
+            self.assertEqual(doc['avty_t'], 'buderus/status')
+            self.assertEqual((doc['pl_on'], doc['pl_off']), ('1', '0'))
+            for phase in ('reset', 'disabled'):
+                cleared = next(m for m in by_phase[phase] if m['topic'] == topic)
+                self.assertEqual(cleared['payload'], '')
+                self.assertTrue(cleared['retained'])
             self.assertTrue(by_phase['reset'])
             self.assertTrue(all(not m['payload'] and m['retained'] for m in by_phase['reset']))
             disabled = [m for m in by_phase['disabled'] if m['migrated']]

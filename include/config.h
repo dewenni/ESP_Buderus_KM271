@@ -30,6 +30,14 @@ enum e_LogFltTyp {
   LOG_FILTER_SYSTEM = 5,  // filtered debug messages
 };
 
+struct s_cfg_alarm {
+  int gpio = -1;
+  bool active_low = true;
+  uint16_t debounce_ms = 500;
+  bool pushover = false;
+  char name[64] = {};
+};
+
 struct s_cfg_oilmeter {
   bool use_hardware_meter;
   bool use_virtual_meter = false;
@@ -172,6 +180,7 @@ struct s_config {
   uint8_t history_series = (1 << 0) | (1 << 3) | (1 << 5); // Boiler, HC1, outside (dashboard chart bits)
   s_cfg_sim sim;
   s_cfg_oilmeter oilmeter;
+  s_cfg_alarm alarm;
   s_cfg_wifi wifi;
   s_cfg_eth eth;
   s_cfg_mqtt mqtt;

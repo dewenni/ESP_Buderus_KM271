@@ -1,4 +1,5 @@
 #include <basics.h>
+#include <alarmInput.h>
 #include <WiFiMgn.h>
 #include <github.h>
 #include <language.h>
@@ -27,6 +28,7 @@ static s_km271_config_num *pkmConfigNum = km271GetConfigValueAdr();
 
 static char tmpMessage[300] = {'\0'};
 static bool alarmForceUpdate = true;
+static AlarmState previousInput = AlarmState::Disabled;
 static bool timerForceUpdate = true;
 static bool refreshRequest = false;
 static uint16_t chartSnapshotValid = 0;
@@ -369,7 +371,7 @@ void updateKm271AlarmElements() {
   static uint8_t previousLanguage = 0;
   const uint8_t validity = km271GetAlarmValidity();
   const bool connected = km271GetLogMode();
-  bool changed = alarmForceUpdate || validity != previousValidity ||
+  bool changed = alarmForceUpdate || alarmInputState() != previousInput || validity != previousValidity ||
                  config.km271.use_alarmMsg != previousEnabled || connected != previousConnected || config.lang != previousLanguage;
   uint8_t data[4][9] = {};
   uint8_t received = 0;
@@ -389,6 +391,15 @@ void updateKm271AlarmElements() {
   snapshot["enabled"] = config.km271.use_alarmMsg;
   snapshot["connected"] = connected;
   snapshot["current"] = validity;
+  previousInput = alarmInputState();
+  if (previousInput != AlarmState::Disabled) {
+    JsonObject input = snapshot["input"].to<JsonObject>();
+    input["state"] = static_cast<int>(previousInput);
+    input["gpio"] = alarmInputPin();
+    input["low"] = alarmInputActiveLow();
+    input["name"] = alarmInputName();
+    if (alarmInputSince()[0]) input["since"] = alarmInputSince();
+  }
   JsonArray slots = snapshot["slots"].to<JsonArray>();
   for (uint8_t i = 0; i < 4; ++i) {
     if (!(received & (1U << i))) {
@@ -1163,7 +1174,10 @@ void webUIupdates() {
   // perform GitHub update
   processGitHubUpdate();
 
-  if (!ota.isActive()) webUpdateLog();
+  if (!ota.isActive()) {
+    webUpdateLog();
+    if (alarmForceUpdate || previousInput != alarmInputState()) updateKm271AlarmElements();
+  }
 
   // ON-BROWSER-REFRESH: refresh ALL elements - do this step by step not to stress the connection
   if (refreshTimerAll.cycleTrigger(WEBUI_FAST_REFRESH_TIME_MS) && refreshRequest && !ota.isActive()) {

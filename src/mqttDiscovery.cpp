@@ -1,4 +1,5 @@
 #include <basics.h>
+#include <alarmInput.h>
 #include <language.h>
 #include <message.h>
 #include <mqtt.h>
@@ -21,7 +22,7 @@ static uint8_t hc2MaxTemperatureLimit = 0; // Last advertised limit; follows the
 
 enum OptType { OPT_NULL, OPT_OP_MODE, OPT_RED_MODE, OPT_HC_PRG, OPT_WW_CRC, OPT_SUMMER, OPT_HC1_SYSTEM, OPT_HC2_SYSTEM, OPT_ON_OFF };
 enum DeviceType { TYP_TEXT, TYP_SLIDER, TYP_NUM, TYP_OPT, TYP_BTN };
-enum KmType { KM_CONFIG, KM_STATUS, KM_INFO, KM_WIFI, KM_ETH, KM_ALARM, KM_DEBUG, KM_SENS, KM_OIL, KM_SYSINFO, KM_CMD_BTN };
+enum KmType { KM_CONFIG, KM_STATUS, KM_INFO, KM_WIFI, KM_ETH, KM_ALARM, KM_INPUT, KM_DEBUG, KM_SENS, KM_OIL, KM_SYSINFO, KM_CMD_BTN };
 enum ValTmpType { VAL_SPLIT, VAL_ON_OFF, VAL_ERR_OK, VAL_WW_CIRC, VAL_SUMMER_THRESHOLD };
 struct DeviceConfig {
   const char *min;
@@ -114,6 +115,11 @@ void mqttHaConfig(KmType kmType, const char *name, const char *deviceClass, cons
   char configTopic[256];
   sprintf(configTopic, "%s/%s/%s/%s/config", discoveryPrefix, component, deviceId, name);
 
+  if (kmType == KM_INPUT && alarmInputState() == AlarmState::Disabled) {
+    mqttPublish(configTopic, "", true);
+    return;
+  }
+
   char stateTopic[256];
   switch (kmType) {
   case KM_CONFIG:
@@ -144,6 +150,7 @@ void mqttHaConfig(KmType kmType, const char *name, const char *deviceClass, cons
     sprintf(stateTopic, "%s/debug", statePrefix);
     doc["stat_t"] = stateTopic;
     break;
+  case KM_INPUT:
   case KM_ALARM:
     sprintf(stateTopic, "%s/alarm/%s", statePrefix, name);
     doc["stat_t"] = stateTopic;
@@ -161,6 +168,12 @@ void mqttHaConfig(KmType kmType, const char *name, const char *deviceClass, cons
   doc["name"] = friendlyName;
 
   doc["uniq_id"] = name;
+  if (kmType == KM_INPUT) {
+    char id[64];
+    snprintf(id, sizeof(id), "%s_external_input", deviceId);
+    doc["uniq_id"] = id;
+    doc["name"] = alarmInputName();
+  }
 
   if (deviceClass) {
     doc["dev_cla"] = deviceClass;
@@ -789,6 +802,9 @@ void mqttSendHaCfg_KmMisc() {
     // reading 100x the actual volume
     mqttHaConfig(KM_OIL, "oilcounter", "volume", "sensor", "L", "{{ value | float / 100 }}", "mdi:barrel-outline", TYP_TEXT, textPar());
   }
+
+  // The GPIO input is independent of Logamatic message reception.
+  mqttHaConfig(KM_INPUT, "external_input", "problem", "binary_sensor", NULL, NULL, "mdi:alert-circle-outline", TYP_TEXT, textPar());
 
   // Alarm
   if (config.km271.use_alarmMsg) {

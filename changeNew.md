@@ -15,6 +15,12 @@ Use the OTA image for your chip in the WebUI. This patch fits the existing 1,920
 <!-- Draft for the next version. Replace the previous release notes when tagging.
 # Unreleased
 
+## External alarm input
+
+Monitor a digital alarm contact independently of the oil counter and Logamatic. Configure the GPIO, polarity, debounce time and name under **Settings → Device**. Active alarms appear on the dashboard and the **Alarms** page, including alarms already present at startup. Retained MQTT state, Home Assistant discovery and optional Pushover notifications cover alarm and all-clear transitions. The input is disabled by default. [Discussion #212](https://github.com/dewenni/ESP_Buderus_KM271/discussions/212)
+
+![External alarm and Logamatic messages](https://raw.githubusercontent.com/dewenni/ESP_Buderus_KM271/main/Doc/weubui_alarm-en.png)
+
 ## Heating circuits
 
 - Compare the estimated heating curve with a local draft before sending changes. Choose an outside temperature and a desired flow to get a suggested design temperature.

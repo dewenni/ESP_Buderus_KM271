@@ -288,11 +288,26 @@ Diese Seite zeigt allgemeine Logamatic-Daten wie Gebäudeart, Sprache, Displayei
 
 ## Alarme
 
+### Externer Alarmeingang
+
+Unter **Einstellungen → Gerät → Externer Alarmeingang** kannst du einen digitalen Eingang benennen, etwa „Leckwarnung Öltank“. Er funktioniert unabhängig von den Logamatic-Alarmmeldungen und vom Ölzähler.
+
+1. Wähle einen freien GPIO. `−1` deaktiviert den Eingang und ist auch bei alten Backups die Vorgabe. Bei einem Wechsel vom Ölzähler dessen bisherige GPIO-Zuweisung zuerst entfernen.
+2. Wähle **Aktiv Low** oder **Aktiv High** passend zum Signal. Der Eingang benötigt einen extern definierten Ruhepegel. Die Entprellzeit von 0 bis 10.000 ms gilt für beide Richtungen. Voreingestellt sind 500 ms.
+3. Aktiviere bei Bedarf die Meldungen über Pushover und richte den Dienst unter **Integrationen** ein. Der bestehende Pushover-Versand nutzt unverschlüsseltes HTTP.
+4. Starte den ESP neu. Prüfe unter **Alarme** den Ruhezustand, einen Testalarm und die Entwarnung. Ein belegter oder ungeeigneter Pin wird dort als Fehler angezeigt.
+
+Ein beim Start anliegender Alarm wird nach der Entprellzeit gemeldet. Bei aktivem Alarm erscheinen ein Hinweis auf dem Dashboard und ein roter Punkt im Menü. Die Startzeit erscheint nur, wenn der ESP den Alarmbeginn mit gültiger Uhrzeit beobachtet hat. Zustandswechsel stehen im Systemlog und unter [MQTT](Doc/MQTT_DE.md#alarmmeldungen). Der externe Eingang belegt keinen Speicherplatz der Logamatic.
+
+Die [J6-Beschreibung](https://github.com/the78mole/km271-wifi/blob/main/DOC/Lichtsensor/README.md) nennt für CH6 an Pin 4 GPIO 34 beim ESP32 und GPIO 7 beim ESP32-S3. Prüfe die jeweilige Platinenrevision. Der dort vorgeschlagene Lichtsensor ist ungetestet. Diese zusätzliche Anzeige ersetzt keine Sicherheitseinrichtung.
+
+### Logamatic-Meldespeicher
+
 Bei aktivierten Alarmmeldungen zeigt die Seite die vier Meldungsspeicherplätze der Logamatic: offene Meldungen ohne Gegangen-Zeit und die Historie mit Gegangen-Zeit. Gekommen- und Gegangen-Zeit erscheinen, soweit verfügbar, mit relativen Tagesangaben wie heute, gestern oder vor n Tagen sowie der Uhrzeit. Aktive offene Meldungen heben den Alarmeintrag in der Desktop- und Mobilnavigation hervor.
 
 „Keine offenen Alarme“ wird erst angezeigt, wenn alle vier Speicherplätze empfangen wurden. Unvollständiger Empfang, deaktivierte Überwachung und Verbindungsverlust werden ausdrücklich markiert. Nach einem Verbindungsverlust zeigen zwischengespeicherte Meldungen nur den zuletzt bekannten Stand. Die Seite zeigt den Meldungsspeicher der Regelung, kein vollständiges Ereignisarchiv. Berücksichtige für die Diagnose auch die Anzeige der Logamatic.
 
-<img src="Doc/weubui_alarm.png" alt="Offene Alarmmeldungen und Historie des Logamatic-Speichers" width="750">
+<img src="Doc/weubui_alarm.png" alt="Simulierter externer Tankalarm und Logamatic-Meldespeicher" width="750">
 
 ## System
 

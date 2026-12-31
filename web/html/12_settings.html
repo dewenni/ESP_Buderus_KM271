@@ -566,12 +566,11 @@
                   id="cfg_km271_use_solar" />
               </div>
               <div class="section-header">
-                <label for="alarm" data-i18n="alarm"></label>
+                <label for="cfg_km271_use_alarmMsg" data-i18n="alarm_controller"></label>
                 <input
                   name="alarm"
                   type="checkbox"
                   role="switch"
-                  hideOpt="OPT_ALARM"
                   id="cfg_km271_use_alarmMsg" />
               </div>
             </details>
@@ -667,6 +666,36 @@
                 id="cfg_oilmeter_virt_calc_offset" />
 </div>
 </div>
+</details>
+<hr />
+<details name="settings-device">
+  <summary data-i18n="alarm_input"></summary>
+  <div class="settings-fields">
+    <div class="settings-field settings-field--wide">
+      <label for="cfg_alarm_name" data-i18n="name"></label>
+      <input type="text" id="cfg_alarm_name" maxlength="31" />
+    </div>
+    <div class="settings-field">
+      <label for="cfg_alarm_gpio" data-i18n="alarm_gpio"></label>
+      <input type="number" id="cfg_alarm_gpio" min="-1" max="48" step="1" value="-1" />
+    </div>
+    <div class="settings-field">
+      <label for="cfg_alarm_active_low" data-i18n="alarm_polarity"></label>
+      <select id="cfg_alarm_active_low">
+        <option value="true" data-i18n="alarm_low"></option>
+        <option value="false" data-i18n="alarm_high"></option>
+      </select>
+    </div>
+    <div class="settings-field">
+      <label for="cfg_alarm_debounce_ms" data-i18n="debounce_time"></label>
+      <input type="number" id="cfg_alarm_debounce_ms" min="0" max="10000" step="1" value="500" />
+    </div>
+  </div>
+  <label for="cfg_alarm_pushover">
+    <input type="checkbox" id="cfg_alarm_pushover" />
+    <span data-i18n="alarm_notify"></span>
+  </label>
+  <p class="muted" data-i18n="alarm_input_hint"></p>
 </details>
 <hr />
 <details name="settings-device">

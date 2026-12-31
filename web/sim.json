@@ -228,6 +228,7 @@
     "p08_err_msg4": "Kein Fehler",
     "km271Alarms": {
         "type": "km271Alarms",
+        "input": { "state": 0, "gpio": 34, "low": true, "name": "Tank" },
         "enabled": true,
         "connected": true,
         "current": 15,

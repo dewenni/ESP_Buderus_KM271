@@ -41,6 +41,14 @@ other simulation values. It does not compile firmware or test a device.
 
 For the WebUI generator regression checks, see the sibling EspWebUI repository.
 
+Run the external input replay with `python3 -B -m unittest discover -s tests -p test_alarm_input.py`
+and a C++17 compiler. It exercises the production input logic for both targets
+with simulated GPIO, time ticks, MQTT and Pushover. It checks startup, both
+polarities, contact bounce, timer wraparound, pin rejection, reconnect and
+disabled notifications. The discovery replay also checks the problem sensor,
+its stable ID and removal. Physical levels, broker delivery, Home Assistant and
+Pushover delivery still require an installation test.
+
 Alarm memory decoding and state transitions (Node.js 18+, no packages):
 
 ```sh

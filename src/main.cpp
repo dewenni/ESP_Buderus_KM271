@@ -1,5 +1,6 @@
 // includes
 #include <ArduinoOTA.h>
+#include <alarmInput.h>
 #include <crashDiagnostics.h>
 #include <WiFiMgn.h>
 #include <basics.h>
@@ -212,6 +213,8 @@ void loop() {
 
   // confirm a freshly flashed image once it has proven itself
   markAppValid();
+
+  cyclicAlarmInput();
 
   // webUI Cyclic
   webUICyclic();

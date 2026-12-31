@@ -1,4 +1,5 @@
 #include <basics.h>
+#include <alarmInput.h>
 #include <config.h>
 #include <message.h>
 #include <new>
@@ -241,6 +242,8 @@ void checkGPIO() {
     ESP_LOGE(TAG, "GPIO %d is used multiple times (Sensor 2)", config.sensor.ch2_gpio);
   }
 
+  setupAlarmInput(isDuplicate(config.alarm.gpio));
+
   if (config.eth.enable && invalidETH) {
     ESP_LOGE(TAG, "invalid GPIO settings for Ethernet");
   }
@@ -399,6 +402,12 @@ void configSaveToFile() {
   doc["history"]["series_mask"] = config.history_series;
 
   doc["sim"]["enable"] = config.sim.enable;
+
+  doc["alarm"]["gpio"] = config.alarm.gpio;
+  doc["alarm"]["active_low"] = config.alarm.active_low;
+  doc["alarm"]["debounce_ms"] = config.alarm.debounce_ms;
+  doc["alarm"]["name"] = config.alarm.name;
+  doc["alarm"]["pushover"] = config.alarm.pushover;
 
   doc["oilmeter"]["use_hardware_meter"] = config.oilmeter.use_hardware_meter;
   doc["oilmeter"]["use_virtual_meter"] = config.oilmeter.use_virtual_meter;
@@ -580,8 +589,9 @@ void configSaveToFile() {
  * *******************************************************************/
 void configLoadFromFile() {
   const char *tmpFilename = "/config.json.tmp";
-  // Old configuration files have no service section: keep these access paths off.
+  // Legacy backups must not carry over service access or a previously configured input.
   config.service = s_cfg_service{};
+  config.alarm = s_cfg_alarm{};
 
   // Open file for reading
   File file = LittleFS.open(filename);
@@ -619,6 +629,15 @@ void configLoadFromFile() {
     // Copy values from the JsonDocument to the Config structure
 
     config.version = doc["version"];
+
+    const JsonObjectConst alarm = doc["alarm"].as<JsonObjectConst>();
+    config.alarm.gpio = alarm["gpio"] | -1;
+    config.alarm.active_low = alarm["active_low"] | true;
+    config.alarm.pushover = alarm["pushover"] | false;
+    const int debounce = alarm["debounce_ms"] | 500;
+    if (debounce >= 0 && debounce <= 10000) config.alarm.debounce_ms = debounce;
+    const char *name = alarm["name"] | "";
+    if (strlen(name) < sizeof(config.alarm.name)) strcpy(config.alarm.name, name);
 
     loadCfg(config.oilmeter.use_hardware_meter, doc["oilmeter"]["use_hardware_meter"]);
     loadCfg(config.oilmeter.use_virtual_meter, doc["oilmeter"]["use_virtual_meter"]);

@@ -174,10 +174,12 @@
 
 /* Alarm memory: an atomic received snapshot; only open entries need a badge. */
 #tab8 { max-width: 76rem; }
-.alarm-summary { margin: 0 0 1.5rem; padding: 1.15rem 1.3rem; background: var(--ui-surface); border: 1px solid var(--ui-border); border-left: 4px solid var(--ui-target); border-radius: 0.75rem; }
-.alarm-summary.is-alarm { border-left-color: var(--pico-del-color); }
-.alarm-summary.is-unknown { border-left-color: var(--ui-accent); }
-.alarm-summary h2 { margin: 0 0 0.35rem; font-size: 1.15rem; font-weight: 500; }
+/* Keep the status line straight and separate from the rounded card outline. */
+.alarm-summary { position: relative; margin: 0 0 1.5rem; padding: 1.15rem 1.3rem 1.15rem 1.65rem; background: var(--ui-surface); border: 1px solid var(--ui-border); border-radius: 0.75rem; }
+.alarm-summary::before { content: ""; position: absolute; inset: 1rem auto 1rem 0.7rem; width: 3px; background: var(--ui-target); }
+.alarm-summary.is-alarm::before { background: var(--pico-del-color); }
+.alarm-summary.is-unknown::before { background: var(--ui-accent); }
+.alarm-summary h2 { overflow-wrap: anywhere; margin: 0 0 0.35rem; font-size: 1.15rem; font-weight: 500; }
 .alarm-summary p { margin: 0; color: var(--ui-muted); font-size: 0.85rem; }
 .alarm-section { margin-bottom: 1.5rem; }
 .alarm-section-heading { display: flex; gap: 0.65rem; align-items: center; margin-bottom: 0.75rem; }
@@ -204,6 +206,7 @@
   .alarm-identity { grid-column: 1 / -1; }
 }
 @container (max-width: 420px) {
-  .information-page .alarm-entry, .alarm-summary { padding: 1rem; }
+  .information-page .alarm-entry { padding: 1rem; }
+  .alarm-summary { padding: 1rem 1rem 1rem 1.65rem; }
   .alarm-raw th { width: auto; }
 }

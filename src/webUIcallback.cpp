@@ -176,6 +176,33 @@ void webCallback(const char *elementId, const char *value) {
 
   if (processWebConfigCommand(elementId, value)) return;
 
+  if (!strcmp(elementId, "cfg_alarm_gpio") || !strcmp(elementId, "cfg_alarm_debounce_ms")) {
+    const bool pin = !strcmp(elementId, "cfg_alarm_gpio");
+    char *end;
+    errno = 0;
+    const long number = strtol(value, &end, 10);
+    if (end != value && !*end && !errno && (pin ? number >= -1 && number <= 48 : number >= 0 && number <= 10000)) {
+      if (pin) config.alarm.gpio = number;
+      else config.alarm.debounce_ms = number;
+    } else {
+      webUI.wsUpdateWebText(elementId, static_cast<long>(pin ? config.alarm.gpio : config.alarm.debounce_ms), true);
+    }
+    return;
+  }
+  if (!strcmp(elementId, "cfg_alarm_name")) {
+    if (strlen(value) < sizeof(config.alarm.name)) strcpy(config.alarm.name, value);
+    else webUI.wsUpdateWebText(elementId, config.alarm.name, true);
+    return;
+  }
+  if (!strcmp(elementId, "cfg_alarm_active_low")) {
+    config.alarm.active_low = EspStrUtil::stringToBool(value);
+    return;
+  }
+  if (!strcmp(elementId, "cfg_alarm_pushover")) {
+    config.alarm.pushover = EspStrUtil::stringToBool(value);
+    return;
+  }
+
   // Set new Oilcounter value
   if (strcmp(elementId, "p02_oilmeter_set_cmd") == 0) {
     cmdSetOilmeter(strtol(value, NULL, 10));
