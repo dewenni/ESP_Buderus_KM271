@@ -87,7 +87,7 @@ function initDiagnostics() {
   const buttons = page.querySelectorAll('[data-diagnostic]');
   const refreshCrash = initCrashDiagnostics();
   const output = get('p10_log_output'), empty = get('p10_log_empty');
-  const registers = initKmRegisterFilter(output);
+  const filter = initKmLogFilter(output);
   const scroller = page.closest('.home-section');
   const orders = [get('cfg_logger_order'), get('cfg_logger_km_order')];
   let source = 0, cursor = null, sequence = 0, pending, retry, dirty, order;
@@ -110,6 +110,8 @@ function initDiagnostics() {
   // each original key separately, including the field-specific meaning of "off".
   function valueLine(row, time, [, kind, originalKey, originalValue]) {
     const pair = km271LogText[kind].find(([de, en]) => originalKey === de || originalKey === en);
+    // Both MQTT spellings identify the same field, independent of its reading.
+    kmFilterTarget(row, 'point', kind + ':' + (pair?.[0] ?? originalKey));
     const key = pair ? pair[language] : originalKey;
     const timer = kind === 'Config' && /^(?:HK|hc)[12]_T\d\d$/.test(key);
     let value = originalValue;
@@ -167,7 +169,7 @@ function initDiagnostics() {
       const rows = demoLogs[source ? demoMode : 0].map(entry => logLine(entry));
       output.replaceChildren(...(orders[source].value === '1' ? rows.reverse() : rows));
       empty.hidden = rows.length > 0;
-      registers.filterRows();
+      filter.filterRows();
       return;
     }
     if (typeof ws === 'undefined' || ws?.readyState !== WebSocket.OPEN) return;
@@ -196,7 +198,7 @@ function initDiagnostics() {
       get('log_level_field').hidden = get('log_order_field').hidden = km;
       output.replaceChildren();
       empty.hidden = true;
-      registers.refresh();
+      filter.refresh();
       show();
     });
   }
@@ -205,7 +207,7 @@ function initDiagnostics() {
     const next = document.documentElement.lang === 'en' ? 1 : 0;
     if (next === language) return;
     language = next;
-    registers.refresh();
+    filter.refresh();
     for (const row of output.querySelectorAll('.log-value')) {
       valueLine(row, row.querySelector('time'), fieldPattern.exec(row.title));
     }
@@ -267,7 +269,7 @@ function initDiagnostics() {
       (descending ? output.lastElementChild : output.firstElementChild).remove();
     }
     empty.hidden = output.childElementCount > 0;
-    registers.filterRows();
+    filter.filterRows();
     if (anchor?.isConnected) scroller.scrollTop += anchor.getBoundingClientRect().top - before;
     else if (!data.reset && !descending && follow && data.entries.length > replace && !output.lastElementChild?.hidden)
       output.lastElementChild?.scrollIntoView({ block: 'nearest' });

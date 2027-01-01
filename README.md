@@ -332,9 +332,12 @@ When you change the language, the browser also translates existing Logamatic ent
 
 `RX` marks received telegrams and `TX` marks sent telegrams. `RX!` indicates a checksum error and `+` marks a continuation line. Single handshake bytes are omitted. Consecutive identical telegrams share one entry. `× 124` means 124 occurrences including the first. The timestamp shows the most recent occurrence. The live Telnet stream still shows every telegram. Raw data is available directly in the WebUI. Updates and restores preserve the Logamatic values mode. Retired modes revert to **Off**.
 
-**Filter registers** – Select a row in **Raw data**. Choose **Hide this register** to hide recurring telegrams such as `0x0400`, or **Show only this register** to follow a single address. Open **Filter** to search by address or name and select multiple registers. Use **×** to remove individual addresses from the selection.
+**Filter values and registers** – Select a row and choose **Show only** or **Hide**. Open **Filter** to search and select multiple entries. Use **×** to remove individual entries from the selection.
 
-The filter applies to both RX and TX and stays in the current browser tab. It leaves the ESP recording and Telnet stream unchanged. Continuation lines follow their parent telegram. Checksum errors remain visible. **Reset filter** shows all entries still in the buffer.
+- In **Logamatic values**, you can follow the flow setpoint and actual flow temperature for HC1 together. The filter follows each selected field as readings change, even after switching languages.
+- In **Raw data**, search by address or name to hide recurring telegrams such as `0x0400`. The filter applies to RX and TX, including continuation lines. Checksum errors remain visible.
+
+The browser tab remembers both filters separately. Recording on the ESP and the Telnet stream stay unchanged. **Reset filter** shows all entries still in the buffer.
 
 <img src="Doc/weubui_logger_km271-en.png" alt="KM271 connection, traffic counters and recorded Logamatic values" width="750">
 

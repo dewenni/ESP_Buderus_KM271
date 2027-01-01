@@ -1,4 +1,4 @@
-/* KM271 raw log tools share the diagnostics toolbar and log surface. */
+/* KM271 filters share the diagnostics toolbar and log surface. */
 #tab10 :is(.log-panel, #km_active, .log-toolbar) [hidden],
 #tab10 #km_active[hidden], #tab10 #p10_log_output > [hidden] { display: none; }
 #tab10 #km_filter {
@@ -20,21 +20,25 @@
 #km_active { margin: 0 0 1rem; }
 #km_active select { width: auto; margin: 0; }
 #km_active #km_reset { margin-left: auto; color: var(--ui-muted); }
-#km_items button { font-family: ui-monospace, monospace; }
+#km_items { min-width: 0; }
+#km_items button { max-width: 100%; text-align: left; overflow-wrap: anywhere; }
+#km_items button[data-register] { font-family: ui-monospace, monospace; }
 #km_summary, .km-head { justify-content: space-between; }
 #km_summary, .km-head, .km-foot {
   font-size: .87rem; color: var(--ui-muted);
 }
 #km_summary { padding-bottom: .65rem; }
 #km_summary span:last-child { font-variant-numeric: tabular-nums; }
-#p10_log_output > div[data-register] {
+#p10_log_output > div:is([data-register], [data-point]) {
   display: block; width: auto; margin: 0; border: 0; border-bottom: 1px solid var(--ui-border);
   border-radius: 0; background: none; box-shadow: none; cursor: pointer; text-align: left;
-  font: inherit; color: inherit; white-space: pre-wrap; user-select: text; -webkit-user-select: text;
+  color: inherit; white-space: pre-wrap; user-select: text; -webkit-user-select: text;
 }
+#p10_log_output > div[data-register] { font: inherit; }
 #p10_log_output > div[data-register].log-counted { display: grid; }
-#p10_log_output > div[data-register]:focus-visible { outline: 2px solid var(--ui-target); }
-#p10_log_output [data-register]:is(:hover, :focus-visible) b {
+#p10_log_output > div[role=button]:focus-visible { outline: 2px solid var(--ui-target); }
+#p10_log_output [data-register]:is(:hover, :focus-visible) b,
+#p10_log_output [data-point]:is(:hover, :focus-visible) span:last-of-type {
   text-decoration: underline; text-underline-offset: .2rem; text-decoration-color: var(--ui-accent);
 }
 #p10_log_output .km-direction { color: var(--ui-muted); }
@@ -63,10 +67,11 @@
 #km_choices { overflow-y: auto; overscroll-behavior: contain; border-block: 1px solid var(--ui-border); max-height: 47dvh; }
 #km_choices label {
   width: 100%; max-width: none;
-  margin: 0; display: grid; grid-template-columns: auto auto minmax(0, 1fr);
+  margin: 0; display: grid; grid-template-columns: auto minmax(0, 1fr);
   align-items: center; gap: .75rem; min-height: 46px; padding: .6rem 1rem;
   font-size: .93rem; cursor: pointer; overflow-wrap: anywhere;
 }
+#km_choices label:has(code) { grid-template-columns: auto auto minmax(0, 1fr); }
 #km_choices label + label { border-top: 1px solid var(--ui-border); }
 #km_choices > p { margin: 0; padding: .8rem 1rem; color: var(--ui-muted); }
 #km_choices label:is(:hover, :focus-within) { background: var(--ui-rail); }

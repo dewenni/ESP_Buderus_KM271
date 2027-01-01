@@ -218,6 +218,8 @@ DLE escaping and checksum error marking. The diagnostics test runs the translati
 generator with `python3` directly, so it also works before the first firmware build.
 It switches the WebUI language on mixed German and English entries and checks
 timer text, field-specific choices and units without an extra log request.
+Value filters are checked with changing readings, both languages, distinct
+heating circuits and configuration entries including timer schedules.
 Raw register checks cover escaped DLE bytes, include and exclude lists,
 multi-line frames, checksum errors and orphaned continuations at ring wrap.
 These tests use no live ESP or browser.

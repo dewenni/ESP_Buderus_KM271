@@ -40,7 +40,7 @@ function browser() {
   }));
   get('tab10').querySelectorAll = () => tabs;
   const listen = (name, fn) => { events[name] = fn; };
-  vm.runInNewContext(source + '\ninitKmRegisterFilter = () => ({refresh() {}, filterRows() {}}); initDiagnostics();', {
+  vm.runInNewContext(source + '\ninitKmLogFilter = () => ({refresh() {}, filterRows() {}}); initDiagnostics();', {
     document: { documentElement: root, getElementById: get, addEventListener: listen, createElement: element },
     window: { addEventListener: listen }, MutationObserver: class {
       constructor(callback) { this.callback = callback; }
@@ -161,6 +161,23 @@ test('a language switch relabels mixed MQTT history locally, preserving ambiguou
     });
     assert.equal(b.sent.length, requests);
   }
+});
+
+test('Logamatic filters follow a field across readings and languages, keeping circuits and configuration separate', () => {
+  const { kmFilterRows } = vm.runInNewContext(source + '\n({kmFilterRows})');
+  const b = browser();
+  b.get('km271').click();
+  for (const entry of [
+    'Status: HK1_Vorlaufisttemperatur = 0', 'Status: hc1_flow_temp = 45',
+    'Status: hc2_flow_temp = 45', 'Config: HK1_Vorlaufisttemperatur = 45',
+    'Config: hc1_T01=SP01:--', 'Config: HK1_T01=SP01:Mo06:00(An)',
+  ]) b.reply(b.sent.at(-1)[1], '01.01 00:00:00  ' + entry, true);
+  const rows = b.rows();
+  const selected = new Set([rows[5].dataset.point, rows[1].dataset.point]);
+  b.setLanguage('en');
+  assert.equal(kmFilterRows(rows, selected, 'show', 'point').shown, 4);
+  assert.deepEqual(rows.map(row => row.hidden), [false, false, true, true, false, false]);
+  assert.equal(kmFilterRows(rows, selected, 'hide', 'point').shown, 2);
 });
 
 test('register filters match unescaped addresses, keep continuations together and leave errors visible', () => {

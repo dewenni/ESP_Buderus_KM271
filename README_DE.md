@@ -333,9 +333,12 @@ Beim Sprachwechsel übersetzt der Browser auch bereits angezeigte Logamatic-Wert
 
 `RX` kennzeichnet empfangene und `TX` gesendete Telegramme. `RX!` markiert eine fehlerhafte Prüfsumme, `+` eine Fortsetzungszeile. Einzelne Handshake-Bytes bleiben ausgeblendet. Aufeinanderfolgende identische Telegramme werden zusammengefasst. `× 124` bedeutet 124 Vorkommen einschließlich des ersten. Der Zeitstempel gibt das letzte Vorkommen an. Der Telnet-Livestream zeigt weiterhin jedes Telegramm. Die Rohwerte sind direkt in der WebUI verfügbar. Bei einem Update oder einer Wiederherstellung bleibt der Modus **Logamatic-Werte** erhalten. Entfallene Modi werden auf **Aus** gesetzt.
 
-**Register filtern** – Wähle im Modus **Rohwerte** eine Zeile aus. Mit **Dieses Register ausblenden** entfernst du zum Beispiel die regelmäßigen Telegramme von `0x0400` aus der Ansicht. Mit **Nur dieses Register anzeigen** beobachtest du gezielt eine Adresse. Über **Filter** kannst du nach Adresse oder Name suchen und mehrere Register gleichzeitig auswählen. Mit **×** entfernst du einzelne Register aus der Auswahl.
+**Werte und Register filtern** – Wähle eine Zeile und dann **Nur anzeigen** oder **Ausblenden**. Über **Filter** kannst du suchen und mehrere Einträge auswählen. Mit **×** entfernst du einen Eintrag aus der Auswahl.
 
-Der Filter gilt für RX und TX und bleibt im aktuellen Browser-Tab erhalten. Er ändert weder die Aufzeichnung auf dem ESP noch den Telnet-Stream. Fortsetzungszeilen folgen dem zugehörigen Telegramm. Prüfsummenfehler bleiben sichtbar. **Filter zurücksetzen** zeigt wieder alle noch gepufferten Einträge.
+- Bei **Logamatic-Werten** kannst du zum Beispiel Vorlaufsoll- und Vorlaufisttemperatur von HK1 gemeinsam verfolgen. Die Auswahl gilt für alle Messwerte der gewählten Datenpunkte, auch nach einem Sprachwechsel.
+- Bei **Rohwerten** kannst du nach Adresse oder Name suchen und etwa die regelmäßigen Telegramme von `0x0400` ausblenden. Der Filter gilt für RX und TX einschließlich Fortsetzungszeilen. Prüfsummenfehler bleiben sichtbar.
+
+Der Browser-Tab merkt sich beide Filter getrennt. Die Aufzeichnung auf dem ESP und der Telnet-Stream bleiben unverändert. **Filter zurücksetzen** zeigt wieder alle noch gepufferten Einträge.
 
 <img src="Doc/weubui_logger_km271.png" alt="KM271-Verbindung, Datenmengen und aufgezeichnete Logamatic-Werte" width="750">
 
