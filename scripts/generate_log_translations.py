@@ -4,7 +4,7 @@ from pathlib import Path
 import re
 
 
-def dictionaries(header):
+def dictionaries(header, decoder):
     def arrays(namespace):
         section = header.split("namespace " + namespace + " {", 1)[1].split("}; // namespace", 1)[0]
         rows = {}
@@ -49,16 +49,24 @@ def dictionaries(header):
             config.append([re.sub("(?i)timer", "T", key) for key in pair])
         else:
             config.append(pair)
+    # Reuse the existing status labels for registers with exactly one value.
+    # Bitfields representing multiple topics need a collective name in the UI.
+    registers = {}
+    for block in re.split(r"\bcase 0x", decoder)[1:]:
+        fields = set(re.findall(r"KM_STAT_TOPIC::(\w+)\[", block.split("break;", 1)[0]))
+        if len(fields) == 1 and block[4:5] == ":":
+            registers[block[:4].upper()] = list(status).index(fields.pop())
     return {
-        "Status": list(status.values()), "Config": config, "values": values,
+        "registers": registers, "Status": list(status.values()), "Config": config, "values": values,
         "timer": [strings[key] for key in ("MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN", "ON", "OFF")],
         "units": [strings[key] for key in ("DAYS", "HOURS", "SECONDS_PER_DAY")],
     }
 
 
 def render(root):
-    data = dictionaries((root / "include/language.h").read_text(encoding="utf-8"))
-    return "// Generated from include/language.h\nconst km271LogText = " + json.dumps(
+    decoder = (root / "src/km271.cpp").read_text(encoding="utf-8").split("void parseInfo(const uint8_t *data, int len) {", 1)[1]
+    data = dictionaries((root / "include/language.h").read_text(encoding="utf-8"), decoder)
+    return "// Generated from include/language.h and src/km271.cpp\nconst km271LogText = " + json.dumps(
         data, ensure_ascii=False, separators=(",", ":")) + ";\n"
 
 

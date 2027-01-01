@@ -333,6 +333,10 @@ Beim Sprachwechsel übersetzt der Browser auch bereits angezeigte Logamatic-Wert
 
 `RX` kennzeichnet empfangene und `TX` gesendete Telegramme. `RX!` markiert eine fehlerhafte Prüfsumme, `+` eine Fortsetzungszeile. Einzelne Handshake-Bytes bleiben ausgeblendet. Aufeinanderfolgende identische Telegramme werden zusammengefasst. `× 124` bedeutet 124 Vorkommen einschließlich des ersten. Der Zeitstempel gibt das letzte Vorkommen an. Der Telnet-Livestream zeigt weiterhin jedes Telegramm. Die Rohwerte sind direkt in der WebUI verfügbar. Bei einem Update oder einer Wiederherstellung bleibt der Modus **Logamatic-Werte** erhalten. Entfallene Modi werden auf **Aus** gesetzt.
 
+**Register filtern** – Wähle im Modus **Rohwerte** eine Zeile aus. Mit **Dieses Register ausblenden** entfernst du zum Beispiel die regelmäßigen Telegramme von `0x0400` aus der Ansicht. Mit **Nur dieses Register anzeigen** beobachtest du gezielt eine Adresse. Über **Filter** kannst du nach Adresse oder Name suchen und mehrere Register gleichzeitig auswählen. Mit **×** entfernst du einzelne Register aus der Auswahl.
+
+Der Filter gilt für RX und TX und bleibt im aktuellen Browser-Tab erhalten. Er ändert weder die Aufzeichnung auf dem ESP noch den Telnet-Stream. Fortsetzungszeilen folgen dem zugehörigen Telegramm. Prüfsummenfehler bleiben sichtbar. **Filter zurücksetzen** zeigt wieder alle noch gepufferten Einträge.
+
 <img src="Doc/weubui_logger_km271.png" alt="KM271-Verbindung, Datenmengen und aufgezeichnete Logamatic-Werte" width="750">
 
 Systemlog und KM271-Diagnose zeigen die lokale Zeit des ESP mit Tag und Monat im 24-Stunden-Format, etwa `01.01 00:22:05`. Einträge vor der ersten Zeitsynchronisation tragen den Platzhalter `--.-- --:--:--`. Über Telnet zeigen `log read syslog` und `log read kmlog` dieselben Zeitstempel.

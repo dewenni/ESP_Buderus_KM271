@@ -78,6 +78,7 @@ function updateUIcallbackSelect(id, value) {
   if (id === 'cfg_logger_filter' && (!get(id).value || get('cfg_logger_enable').value === 'false')) {
     get(id).value = '-1';
   }
+  if (id === 'cfg_logger_filter') get(id).dispatchEvent(new Event('km-mode'));
 }
 
 function initDiagnostics() {
@@ -86,6 +87,7 @@ function initDiagnostics() {
   const buttons = page.querySelectorAll('[data-diagnostic]');
   const refreshCrash = initCrashDiagnostics();
   const output = get('p10_log_output'), empty = get('p10_log_empty');
+  const registers = initKmRegisterFilter(output);
   const scroller = page.closest('.home-section');
   const orders = [get('cfg_logger_order'), get('cfg_logger_km_order')];
   let source = 0, cursor = null, sequence = 0, pending, retry, dirty, order;
@@ -152,18 +154,7 @@ function initDiagnostics() {
       valueLine(row, time, field);
       return row;
     }
-    const count = source && / (× \d+)$/.exec(message);
-    if (!count) {
-      row.replaceChildren(time, '  ' + message);
-      return row;
-    }
-    if (!row.classList.contains('log-counted')) {
-      const body = document.createElement('span');
-      body.append(time, '  ' + message.slice(0, count.index + 1));
-      row.classList.add('log-counted');
-      row.replaceChildren(body, document.createElement('strong'));
-    }
-    row.lastElementChild.textContent = count[1];
+    if (!source || !kmWireLine(row, time, message)) row.replaceChildren(time, '  ' + message);
     return row;
   }
 
@@ -176,6 +167,7 @@ function initDiagnostics() {
       const rows = demoLogs[source ? demoMode : 0].map(entry => logLine(entry));
       output.replaceChildren(...(orders[source].value === '1' ? rows.reverse() : rows));
       empty.hidden = rows.length > 0;
+      registers.filterRows();
       return;
     }
     if (typeof ws === 'undefined' || ws?.readyState !== WebSocket.OPEN) return;
@@ -204,6 +196,7 @@ function initDiagnostics() {
       get('log_level_field').hidden = get('log_order_field').hidden = km;
       output.replaceChildren();
       empty.hidden = true;
+      registers.refresh();
       show();
     });
   }
@@ -212,6 +205,7 @@ function initDiagnostics() {
     const next = document.documentElement.lang === 'en' ? 1 : 0;
     if (next === language) return;
     language = next;
+    registers.refresh();
     for (const row of output.querySelectorAll('.log-value')) {
       valueLine(row, row.querySelector('time'), fieldPattern.exec(row.title));
     }
@@ -273,8 +267,10 @@ function initDiagnostics() {
       (descending ? output.lastElementChild : output.firstElementChild).remove();
     }
     empty.hidden = output.childElementCount > 0;
+    registers.filterRows();
     if (anchor?.isConnected) scroller.scrollTop += anchor.getBoundingClientRect().top - before;
-    else if (!data.reset && !descending && follow && data.entries.length > replace) output.lastElementChild?.scrollIntoView({ block: 'nearest' });
+    else if (!data.reset && !descending && follow && data.entries.length > replace && !output.lastElementChild?.hidden)
+      output.lastElementChild?.scrollIntoView({ block: 'nearest' });
     cursor = data.cursor;
     order = data.order;
     if (again || data.more) read();

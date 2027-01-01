@@ -11,7 +11,9 @@ are not reused between workflow runs.
 
 Before EspWebUI bundles the scripts, PlatformIO runs
 `scripts/generate_log_translations.py` to generate `web/js/km271_log.generated.js`
-from the DE/EN tables in `include/language.h`. The generated file is ignored.
+from the DE/EN tables in `include/language.h`. The generator also maps registers
+with a single status topic in `src/km271.cpp` to their existing labels for
+the raw log filter. The generated file is ignored.
 Update the header for label changes and the field mapping in the script when
 adding a configuration field with translated choices.
 

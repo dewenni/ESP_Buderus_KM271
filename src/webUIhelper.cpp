@@ -43,7 +43,13 @@ void webUpdateLog(bool force) {
   const int level = config.log.system ? config.log.level : 0;
   const int mode = config.log.enable ? config.log.filter : -1;
   if (force || level != lastLevel) webUI.wsUpdateWebText("cfg_logger_level", long(level), true);
-  if (force || mode != lastMode) webUI.wsUpdateWebText("cfg_logger_filter", long(mode), true);
+  if (force || mode != lastMode) {
+    // Keep the raw-only toolbar in sync when a different client changes mode.
+    JsonDocument notice;
+    notice["type"] = "kmLogMode";
+    notice["mode"] = mode;
+    webUI.wsUpdateWebJSON(notice);
+  }
   if (force || system != lastSystem || config.log.order != lastOrder)
     webUI.wsNotifyLogChanged(system, config.log.order);
   if (force || km != lastKm || config.log.km_order != lastKmOrder)

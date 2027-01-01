@@ -88,14 +88,49 @@
               </select>
             </div>
             <div class="tools-actions">
+              <button type="button" id="km_filter" data-ui-local aria-haspopup="dialog" aria-controls="km_picker" aria-pressed="false" hidden>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18l-7 8v6l-4 2v-8Z"/></svg><span data-i18n="km_raw_filter"></span>
+              </button>
               <button id="p10_log_refresh_btn" data-ui-local data-i18n="refresh"></button>
               <button id="p10_log_clr_btn" data-ui-local data-i18n="clear"></button>
             </div>
           </div>
+          <div id="km_active" hidden>
+            <select id="km_operation" data-ui-local>
+              <option value="hide" data-i18n="km_raw_hide"></option>
+              <option value="show" data-i18n="km_raw_show"></option>
+            </select>
+            <div id="km_items"></div>
+            <button type="button" class="km-flat" id="km_reset" data-ui-local data-i18n="km_raw_reset"></button>
+          </div>
           <article class="card log-panel">
+            <div id="km_summary" hidden><span data-i18n="km_raw_hint"></span><span id="km_count"></span></div>
+            <p id="km_filtered" class="information-note" data-i18n="km_raw_no_results" hidden></p>
             <p id="p10_log_empty" class="information-note" hidden data-i18n="log_empty"></p>
             <div id="p10_log_output" role="log"></div>
           </article>
+          <dialog id="km_context" class="km-dialog" aria-labelledby="km_register" aria-describedby="km_description">
+            <div class="km-head">
+              <div><h2 id="km_register"></h2><span id="km_description"></span></div>
+              <button type="button" data-ui-local class="km-flat km-close">×</button>
+            </div>
+            <button type="button" class="km-flat" id="km_only" data-ui-local data-i18n="km_raw_only"></button>
+            <button type="button" class="km-flat" id="km_exclude" data-ui-local data-i18n="km_raw_exclude"></button>
+            <button type="button" class="km-flat" id="km_more" data-ui-local data-i18n="km_raw_more"></button>
+          </dialog>
+          <dialog id="km_picker" class="km-dialog" aria-labelledby="km_picker_title">
+            <div class="km-head">
+              <h2 id="km_picker_title" data-i18n="km_raw_pick"></h2>
+              <button type="button" data-ui-local class="km-flat km-close">×</button>
+              <input id="km_search" data-ui-local type="search" autocomplete="off" spellcheck="false">
+            </div>
+            <div id="km_choices"></div>
+            <div class="km-foot">
+              <span id="km_total" role="status"></span>
+              <button type="button" id="km_hide" data-ui-local data-i18n="km_raw_hide"></button>
+              <button type="button" id="km_show" data-ui-local data-i18n="km_raw_show"></button>
+            </div>
+          </dialog>
         </div>
         <article class="card" id="p12_crash_panel" data-connection-required hidden>
           <h2 class="table-header" data-i18n="crash_title"></h2>

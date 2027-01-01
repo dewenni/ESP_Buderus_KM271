@@ -1,0 +1,104 @@
+/* KM271 raw log tools share the diagnostics toolbar and log surface. */
+#tab10 :is(.log-panel, #km_active, .log-toolbar) [hidden],
+#tab10 #km_active[hidden], #tab10 #p10_log_output > [hidden] { display: none; }
+#tab10 #km_filter {
+  display: inline-flex; gap: .45rem; align-items: center; justify-content: center;
+}
+#tab10 #km_filter svg {
+  width: 1.15rem; height: 1.15rem; fill: none; stroke: currentColor;
+  stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round;
+}
+#tab10 #km_filter[aria-pressed=true] svg, #km_items span { color: var(--ui-accent); }
+#tab10 .km-flat {
+  width: auto; margin: 0; border: 0; box-shadow: none; background: transparent;
+  color: var(--ui-text); min-height: 36px; padding: .25rem 0; font-size: .9rem;
+}
+#tab10 .km-flat:hover { text-decoration: underline; text-underline-offset: .2rem; }
+#km_active, #km_items, #km_summary, .km-head, .km-foot {
+  display: flex; align-items: center; gap: .4rem 1rem; flex-wrap: wrap;
+}
+#km_active { margin: 0 0 1rem; }
+#km_active select { width: auto; margin: 0; }
+#km_active #km_reset { margin-left: auto; color: var(--ui-muted); }
+#km_items button { font-family: ui-monospace, monospace; }
+#km_summary, .km-head { justify-content: space-between; }
+#km_summary, .km-head, .km-foot {
+  font-size: .87rem; color: var(--ui-muted);
+}
+#km_summary { padding-bottom: .65rem; }
+#km_summary span:last-child { font-variant-numeric: tabular-nums; }
+#p10_log_output > div[data-register] {
+  display: block; width: auto; margin: 0; border: 0; border-bottom: 1px solid var(--ui-border);
+  border-radius: 0; background: none; box-shadow: none; cursor: pointer; text-align: left;
+  font: inherit; color: inherit; white-space: pre-wrap; user-select: text; -webkit-user-select: text;
+}
+#p10_log_output > div[data-register].log-counted { display: grid; }
+#p10_log_output > div[data-register]:focus-visible { outline: 2px solid var(--ui-target); }
+#p10_log_output [data-register]:is(:hover, :focus-visible) b {
+  text-decoration: underline; text-underline-offset: .2rem; text-decoration-color: var(--ui-accent);
+}
+#p10_log_output .km-direction { color: var(--ui-muted); }
+#p10_log_output [data-wire] b { color: var(--ui-text); font-weight: 650; }
+#tab10 .km-dialog[open] {
+  display: flex; flex-direction: column; align-items: stretch; justify-content: start; margin: auto;
+  min-width: 0; min-height: 0; max-width: calc(100vw - 1.5rem);
+  inset: 0; width: min(36rem, 100% - 1.5rem); height: fit-content; max-height: calc(100dvh - 1.5rem);
+  background: var(--ui-surface); color: var(--ui-text); border: 1px solid var(--ui-border);
+  border-radius: .75rem; padding: 0; overscroll-behavior: contain; overflow: auto;
+}
+.km-dialog::backdrop { background: rgb(7 14 22 / .55); }
+#tab10 #km_context[open] { width: min(21rem, 100% - 1.5rem); position: fixed; inset: auto; margin: 0; border-color: var(--ui-target); }
+#km_context::backdrop { background: transparent; }
+#tab10 .km-head h2 { font-size: 1.09rem; font-weight: 500; margin: 0; color: var(--ui-text); }
+#tab10 .km-dialog :is(.km-head, .km-foot) { padding: .8rem 1rem; flex: none; }
+#tab10 .km-dialog .km-head > div { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+#tab10 .km-dialog .km-close { width: 36px; font-size: 1.45rem; }
+#tab10 #km_context > button {
+  width: 100%; text-align: left; min-height: 44px; padding: .7rem 1rem;
+  border-radius: 0; flex: none; text-decoration: none;
+}
+#tab10 #km_context > button:is(:hover, :focus-visible) { background: var(--ui-hover); }
+#tab10 #km_context :is(#km_only, #km_more) { border-top: 1px solid var(--ui-border); }
+#km_search { margin: 0; width: 100%; border-radius: .65rem; }
+#km_choices { overflow-y: auto; overscroll-behavior: contain; border-block: 1px solid var(--ui-border); max-height: 47dvh; }
+#km_choices label {
+  width: 100%; max-width: none;
+  margin: 0; display: grid; grid-template-columns: auto auto minmax(0, 1fr);
+  align-items: center; gap: .75rem; min-height: 46px; padding: .6rem 1rem;
+  font-size: .93rem; cursor: pointer; overflow-wrap: anywhere;
+}
+#km_choices label + label { border-top: 1px solid var(--ui-border); }
+#km_choices > p { margin: 0; padding: .8rem 1rem; color: var(--ui-muted); }
+#km_choices label:is(:hover, :focus-within) { background: var(--ui-rail); }
+#km_choices input { margin: 0; }
+#km_choices code { background: none; padding: 0; font-size: .92rem; color: var(--ui-text); }
+.km-foot span { margin-right: auto; }
+#tab10 .km-foot button { width: auto; margin: 0; }
+@container (max-width: 810px) {
+  .log-toolbar:has(#km_filter:not([hidden])) { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .65rem; }
+  .log-toolbar:has(#km_filter:not([hidden])) .tools-actions { grid-column: 1 / -1; }
+}
+@container (max-width: 510px) {
+  #km_items { order: 3; width: 100%; }
+  #km_active { column-gap: .55rem; }
+  #km_summary { gap: .25rem .5rem; font-size: .8rem; }
+  #p10_log_output > div[data-wire] { padding-block: .65rem; gap: .4rem; }
+  #p10_log_output [data-wire] time { display: block; }
+  #p10_log_output [data-wire] time + span { margin-left: -2ch; }
+  #tab10 .log-toolbar:has(#km_filter:not([hidden])) .tools-actions { gap: .45rem; }
+  #tab10 .log-toolbar:has(#km_filter:not([hidden])) button { flex: 1 1 auto; padding-inline: .4rem; font-size: .9rem; }
+}
+@container (max-width: 380px) {
+  #tab10 .log-toolbar:has(#km_filter:not([hidden])) { grid-template-columns: minmax(0, 1fr); }
+}
+@container (max-width: 330px) {
+  #tab10 .log-toolbar:has(#km_filter:not([hidden])) .tools-actions {
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%;
+  }
+  #tab10 #km_filter { grid-column: 1 / -1; }
+}
+@media (max-width: 490px) {
+  .km-foot span { width: 100%; }
+  #tab10 .km-foot button { flex: 1; padding-inline: .3rem; }
+  #tab10 .km-dialog .km-foot { gap: .5rem; }
+}

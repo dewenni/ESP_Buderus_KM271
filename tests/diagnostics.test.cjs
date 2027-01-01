@@ -6,13 +6,14 @@ const { execFileSync } = require('node:child_process');
 const source = [
   execFileSync('python3', ['-B', 'scripts/generate_log_translations.py'], { encoding: 'utf8' }),
   fs.readFileSync('web/js/lang.js', 'utf8'),
+  fs.readFileSync('web/js/km271_filter.js', 'utf8'),
   fs.readFileSync('web/js/information.js', 'utf8'),
 ].join('\n');
 
 function element(tag) {
   const classes = new Set();
   return {
-    tag, children: [],
+    tag, children: [], dataset: {}, setAttribute() {},
     classList: { add: name => classes.add(name), contains: name => classes.has(name) },
     replaceChildren(...items) { this.children = items; },
     append(...items) { this.children.push(...items); },
@@ -39,7 +40,7 @@ function browser() {
   }));
   get('tab10').querySelectorAll = () => tabs;
   const listen = (name, fn) => { events[name] = fn; };
-  vm.runInNewContext(source + '\ninitDiagnostics();', {
+  vm.runInNewContext(source + '\ninitKmRegisterFilter = () => ({refresh() {}, filterRows() {}}); initDiagnostics();', {
     document: { documentElement: root, getElementById: get, addEventListener: listen, createElement: element },
     window: { addEventListener: listen }, MutationObserver: class {
       constructor(callback) { this.callback = callback; }
@@ -160,6 +161,23 @@ test('a language switch relabels mixed MQTT history locally, preserving ambiguou
     });
     assert.equal(b.sent.length, requests);
   }
+});
+
+test('register filters match unescaped addresses, keep continuations together and leave errors visible', () => {
+  const { kmWireRegister, kmFilterRows, registers } = vm.runInNewContext(source + '\n({kmWireRegister, kmFilterRows, registers:km271LogText.registers})');
+  assert.ok(Number.isInteger(registers['8002']));
+  assert.equal(kmWireRegister(['10','10','03']).id, '1003');
+  assert.equal(kmWireRegister(['80','10','10']).id, '8010');
+  assert.equal(kmWireRegister(['80','10','03']), null);
+  const rows = ['RX+', 'RX', 'RX+', 'RX+', 'TX', 'RX', 'RX!', 'RX!+'].map((wire, i) =>
+    ({ dataset: {wire, register: ({1:'0400', 4:'8002', 5:'8003'})[i]} }));
+  const selected = new Set(['0400', '8002']);
+  const result = kmFilterRows(rows, selected, 'hide');
+  assert.equal(result.shown, 4);
+  assert.deepEqual(rows.map(row => row.hidden), [false,true,true,true,true,false,false,false]);
+  assert.equal(kmFilterRows(rows, selected, 'show').shown, 7);
+  assert.equal(rows[5].hidden, true);
+  assert.equal(kmFilterRows(rows, new Set(), 'show').shown, rows.length);
 });
 
 test('raw counts refresh existing rows in either order, even alongside a newer telegram', () => {

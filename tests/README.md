@@ -218,6 +218,8 @@ DLE escaping and checksum error marking. The diagnostics test runs the translati
 generator with `python3` directly, so it also works before the first firmware build.
 It switches the WebUI language on mixed German and English entries and checks
 timer text, field-specific choices and units without an extra log request.
+Raw register checks cover escaped DLE bytes, include and exclude lists,
+multi-line frames, checksum errors and orphaned continuations at ring wrap.
 These tests use no live ESP or browser.
 
 `python3 -B tests/test_wifi_reconnect.py` compiles the WLAN event and retry logic
