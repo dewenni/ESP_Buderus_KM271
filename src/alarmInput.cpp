@@ -17,8 +17,8 @@ AlarmState alarmInputState() { return state; }
 int alarmInputPin() { return input.gpio; }
 bool alarmInputActiveLow() { return input.active_low; }
 const char *alarmInputSince() { return since; }
-const char *alarmInputName() {
-  return input.name[0] ? input.name : (config.lang ? "External alarm" : "Externer Alarm");
+const char *alarmInputName(uint8_t language) {
+  return input.name[0] ? input.name : (language ? "External alarm" : "Externer Alarm");
 }
 
 static bool allowedPin(int pin) {
@@ -91,13 +91,13 @@ void cyclicAlarmInput() {
   if (localtime_r(&clock, &local) && local.tm_year + 1900 >= 2021) // Ignore the unsynchronized boot clock (1970).
     strftime(timestamp, sizeof(timestamp), "%d.%m.%Y %H:%M:%S", &local);
   snprintf(since, sizeof(since), "%s", active && !initial ? timestamp : "");
-  const char *event = active ? (config.lang ? "Alarm active" : "Alarm aktiv") :
-                               (config.lang ? "Alarm cleared" : "Alarm beendet");
-  if (active) ESP_LOGW("ALARM", "%s - %s", alarmInputName(), event);
-  else ESP_LOGI("ALARM", "%s - %s", alarmInputName(), event);
+  const char *eventEn = active ? "Alarm active" : "Alarm cleared";
+  if (active) ESP_LOGW("ALARM", "%s - %s", alarmInputName(1), eventEn);
+  else ESP_LOGI("ALARM", "%s - %s", alarmInputName(1), eventEn);
   if (input.pushover && config.pushover.enable) {
+    const char *event = config.lang ? eventEn : (active ? "Alarm aktiv" : "Alarm beendet");
     char message[128];
-    snprintf(message, sizeof(message), "%s\n%s%s%s", alarmInputName(), event, timestamp[0] ? "\n" : "", timestamp);
+    snprintf(message, sizeof(message), "%s\n%s%s%s", alarmInputName(config.lang), event, timestamp[0] ? "\n" : "", timestamp);
     addPushoverMsg(message);
   }
 }

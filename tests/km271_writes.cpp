@@ -5,14 +5,26 @@
 static std::vector<std::vector<uint8_t>> received;
 static std::vector<std::string> messages;
 static size_t infoMessages = 0;
-static size_t debugMessages = 0;
+static std::string direction;
+static std::vector<uint8_t> wireBytes;
+void logKmFrame(const char *label, const uint8_t *data, size_t size) {
+  assert(!criticalDepth);
+  direction = label;
+  wireBytes.assign(data, data + size);
+}
 #include "receive_config.cpp"
 static std::vector<std::pair<std::string, std::string>> configMessages;
+static std::string feedback[2];
+void km271Feedback(const char *de, const char *en) {
+  assert(!criticalDepth && de && en);
+  feedback[0] = de;
+  feedback[1] = en;
+  messages.push_back(feedback[config.mqtt.lang]);
+  ++infoMessages;
+}
 void km271Msg(e_kmMsgTyp type, const char *text, const char *value) {
   assert(!criticalDepth);
   messages.emplace_back(text);
-  if (type == KM_TYP_MESSAGE) ++infoMessages;
-  if (type == KM_TYP_DEBUG) ++debugMessages;
   if (type == KM_TYP_CONFIG) configMessages.emplace_back(text, value);
 }
 
@@ -42,7 +54,7 @@ static std::vector<uint8_t> frame(const uint8_t *data, size_t length) {
 }
 
 static void connect() {
-  restartKmLogging(nullptr);
+  restartKmLogging(nullptr, nullptr);
   Serial2.incoming.clear();
   Serial2.outgoing.clear();
   received.clear();
@@ -71,6 +83,7 @@ static void beginWrite(const uint8_t expected[8]) {
   feed(KM_DLE);
   assert(KmRxBlockState == KM_TSK_WRITE_ACK);
   assert(Serial2.outgoing.back() == frame(expected, 8));
+  assert(direction == "TX" && wireBytes == Serial2.outgoing.back());
   assert(kmSerialStats.logModeActive);
 }
 
@@ -127,9 +140,11 @@ static void testAcknowledgedConfig() {
     for (const auto &example : examples) {
       connect();
       configMessages.clear();
-      infoMessages = debugMessages = 0;
+      infoMessages = 0;
       if (example.fractional) km271sendCmdFlt(example.command, example.value);
       else km271sendCmd(example.command, static_cast<int>(example.value));
+      assert(feedback[language].find(std::string(KM_INFO_MSG::CMD[language]) + ": " + example.topic +
+                                     " - " + KM_INFO_MSG::VALUE[language] + ": ") == 0);
       assert(configMessages.empty()); // Enqueueing is not confirmation.
       Km271WriteQueue::Telegram telegram;
       assert(writeQueue.front(telegram));
@@ -137,9 +152,7 @@ static void testAcknowledgedConfig() {
       assert(configMessages.empty()); // Sending bytes is not confirmation either.
       finishWrite();
       assert(configMessages.size() == 1);
-      // Only the command feedback uses the info/Pushover path. Queue and ACK
-      // details remain available through the existing debug channel.
-      assert(infoMessages == 1 && debugMessages == 2);
+      assert(infoMessages == 1); // No extra queue/ACK notifications.
       assert(configMessages[0].first == example.topic && configMessages[0].second == example.text);
       // Every MQTT topic and WebUI input must enqueue the same bytes as the driver.
       connect();
@@ -405,6 +418,21 @@ static void testClockCorrection() {
 }
 
 int main() {
+  // The text uses tm's Sunday-based weekday, the telegram starts with Monday.
+  connect();
+  tm date{};
+  date.tm_year = 127;
+  date.tm_mday = 4;
+  date.tm_wday = 1;
+  date.tm_hour = 17;
+  date.tm_min = 6;
+  km271SetDateTimeDTI(date);
+  assert(feedback[0].find("(Mo) 04.01.2027 - 17:06:00") != std::string::npos);
+  assert(feedback[1].find("(Mon) 04.01.2027 - 17:06:00") != std::string::npos);
+  const uint8_t clockWrite[] = {1, 0, 0, 6, 17, 4, 1, 127};
+  beginWrite(clockWrite);
+  finishWrite();
+
   const uint8_t batch[][8] = {{0x07, 0, 0x65, 0x10, 0x65, 0x65, 1, 0x65},
                               {0x08, 0, 0x65, 0x65, 0x65, 0x65, 2, 0x65}};
   const uint8_t later[][8] = {{0x0c, 7, 0x65, 0x65, 0x65, 50, 0x65, 0x65}};
@@ -442,6 +470,7 @@ int main() {
   mutableCommand[0] = 0xff; // The queue must own a copy of the original bytes.
   const uint8_t payload[] = {0x00, 0x0e, KM_DLE, 0x22};
   for (uint8_t byte : frame(payload, sizeof(payload))) feed(byte);
+  assert(direction == "RX" && wireBytes == frame(payload, sizeof(payload)));
   assert(received.size() == 1 && received[0] == std::vector<uint8_t>(payload, payload + sizeof(payload)));
   assert(Serial2.outgoing.back() == std::vector<uint8_t>{KM_DLE});
   beginWrite(later[0]); finishWrite();
@@ -450,6 +479,7 @@ int main() {
   auto bad = frame(payload, sizeof(payload));
   bad.back() ^= 1;
   for (uint8_t byte : bad) feed(byte);
+  assert(direction == "RX!" && wireBytes == bad);
   assert(received.size() == 1 && Serial2.outgoing.back() == std::vector<uint8_t>{KM_NAK});
 
   // Wrap-around, exact capacity and all-or-nothing batch admission.
@@ -475,7 +505,8 @@ int main() {
     feed(KM_NAK);
   }
   assert(writeQueue.size() == 1 && !writeActive && requestAcknowledged == 0);
-  assert(messages.back().find("1 acknowledged; remaining request discarded") != std::string::npos);
+  assert(feedback[0].find("1 bestätigt") != std::string::npos);
+  assert(feedback[1].find("1 acknowledged; remaining request discarded") != std::string::npos);
   beginWrite(later[0]); finishWrite();
 
   // Both handshake timeouts cancel all writes and close admission. A late ACK
@@ -515,7 +546,7 @@ int main() {
 
   // The initial log handshake also has bounded waits and rejects non-ACKs.
   for (bool afterLogCommand : {false, true}) {
-    restartKmLogging(nullptr);
+    restartKmLogging(nullptr, nullptr);
     feed(KM_STX);
     if (afterLogCommand) feed(KM_DLE);
     clockMs += KM271_ACK_TIMEOUT;

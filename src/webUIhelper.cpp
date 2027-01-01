@@ -41,7 +41,7 @@ void webUpdateLog(bool force) {
   static int8_t lastLevel, lastMode, lastOrder, lastKmOrder;
   const uint32_t system = logRevision(SYSLOG), km = logRevision(KMLOG);
   const int level = config.log.system ? config.log.level : 0;
-  const int mode = config.log.enable && config.log.filter != LOG_FILTER_SYSTEM ? config.log.filter : -1;
+  const int mode = config.log.enable ? config.log.filter : -1;
   if (force || level != lastLevel) webUI.wsUpdateWebText("cfg_logger_level", long(level), true);
   if (force || mode != lastMode) webUI.wsUpdateWebText("cfg_logger_filter", long(mode), true);
   if (force || system != lastSystem || config.log.order != lastOrder)
@@ -70,6 +70,7 @@ void webReadLogBatch(uint32_t clientId, const char *value) {
   reply["request"] = request["request"].as<uint32_t>();
   reply["cursor"] = batch.cursor;
   reply["reset"] = batch.reset;
+  if (batch.replace) reply["replace"] = batch.replace;
   reply["more"] = batch.more;
   reply["order"] = logType == KMLOG ? config.log.km_order : config.log.order;
   reply["limit"] = MAX_LOG_LINES;

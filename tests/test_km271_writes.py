@@ -10,7 +10,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 class Km271WriteTests(unittest.TestCase):
-    @unittest.skipUnless(shutil.which("c++"), "KM271 replay requires a C++11 compiler")
+    @unittest.skipUnless(shutil.which("c++"), "KM271 replay requires a C++17 compiler")
     def test_serial_engine(self):
         source = (ROOT / "src/km271.cpp").read_text()
         # Keep the actual queue, byte receiver, handshake, timeouts and framing.
@@ -41,6 +41,8 @@ class Km271WriteTests(unittest.TestCase):
                               "void decodeTimer(char *timerInfo, unsigned int size, uint8_t dateOnOff, uint8_t time)",
                               "int8_t decodeNegValue(uint8_t data)",
                               "uint8_t limit(uint8_t lower, uint8_t value, uint8_t upper)",
+                              "static void dateTimeFeedback(const tm &date, bool showDst)",
+                              "void km271SetDateTimeDTI(tm dti)",
                               "void km271sendCmd(e_km271_sendCmd sendCmd, int cmdPara)",
                               "void km271sendCmdFlt(e_km271_sendCmd sendCmd, float cmdPara)",
                               "bool km271sendServiceCmd(uint8_t cmdPara[8])"]:

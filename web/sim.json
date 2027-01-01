@@ -2,20 +2,27 @@
     "type": "updateJSON",
     "diagnosticLogs": [
         [
-            "[08:30:01]  I  WIFI: Connected",
-            "[08:30:02]  I  NTP: Time synchronized",
-            "[08:30:03]  I  MQTT: Connected",
-            "[08:30:05]  I  KM271: Log mode active",
-            "[08:30:07]  I  MQTT: Discovery complete",
-            "[08:32:15]  I  WEB: Client connected"
+            "01.01 08:30:01  I  WIFI: Connected",
+            "01.01 08:30:02  I  NTP: Time synchronized",
+            "01.01 08:30:03  I  MQTT: Connected",
+            "01.01 08:30:05  I  KM271: Log mode active",
+            "01.01 08:30:07  I  MQTT: Discovery complete",
+            "01.01 08:32:15  I  WEB: Client connected"
         ],
         [
-            "[08:32:10]  Status: HK1_Vorlauf_Ist = 42\u00a0°C",
-            "[08:32:11]  Status: HK1_Vorlauf_Soll = 43\u00a0°C",
-            "[08:32:12]  Status: WW_Ist = 54\u00a0°C",
-            "[08:32:13]  Status: Kesseltemperatur = 62\u00a0°C",
-            "[08:32:14]  Status: Aussentemperatur = 5\u00a0°C",
-            "[08:32:15]  Status: HK1_Pumpe = 1"
+            "01.01 08:32:10  Status: HK1_Vorlaufisttemperatur = 42\u00a0°C",
+            "01.01 08:32:11  Status: HK1_Vorlaufsolltemperatur = 43\u00a0°C",
+            "01.01 08:32:12  Status: WW_Isttemperatur = 54\u00a0°C",
+            "01.01 08:32:13  Status: Kessel_Vorlaufisttemperatur = 62\u00a0°C",
+            "01.01 08:32:14  Status: Aussentemperatur = 5\u00a0°C",
+            "01.01 08:32:15  Status: HK1_Pumpe = 100"
+        ],
+        [
+            "01.01 08:32:09  TX EE 00 00 10 03 FD",
+            "01.01 08:32:10  RX 80 00 00 02 2B 2A 2A 28 00 00 64 10 03 F6",
+            "01.01 08:32:12  RX 80 0C 26 31 3C 10 03 B4",
+            "01.01 08:32:15  RX 80 08 64 00 10 03 FF",
+            "01.01 08:33:17  RX 04 00 07 01 81 8E 00 C1 10 03 DF × 124"
         ]
     ],
     "p00_version": "v6.0.1",

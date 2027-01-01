@@ -192,6 +192,8 @@ When using a static IP, reserve it for the correct interface MAC address or keep
 
 The MQTT language is configured independently of the WebUI language. Changing it can change topic names and textual payloads, so check existing automations first.
 
+The WebUI language also applies to Pushover notifications and the Logamatic values shown in Diagnostics. You can switch the interface to English while keeping German MQTT topics, text values and commands.
+
 **Wi-Fi power saving** reduces power consumption and is enabled by default. Try disabling it if connections are unreliable; changes apply on the next Wi-Fi connection or after a restart.
 
 For W5500 connections with a populated PCA9306, enable **Network → Ethernet → Enable level shifter** and configure GPIO EN for the board. This enables the reset signal path when Ethernet starts and takes effect after a restart. Leave it disabled without that level shifter; the Ethernet help explains the wiring.
@@ -324,9 +326,15 @@ Device information includes firmware version, uptime and restart reason. Memory 
 
 **KM271 diagnostics** shows the connection state and the amount of data received and sent. The connection indicator reflects the Logamatic log-mode handshake. Increasing byte counts alone do not confirm valid communication.
 
-Choose alarms, alarms and information, Logamatic values, unknown datagrams or debug datagrams. For filtered raw data, also run `debug enable` in Telnet and check the filter with `debug filter`. Switching recording modes clears only the KM271 log. **Off** retains existing entries.
+**Off** pauses recording and keeps the entries. **Logamatic values** shows decoded status and configuration values. **Raw data** shows serial data telegrams in hex, including the checksum. Switching between the two active modes clears only the KM271 log.
+
+When you change the language, the browser also translates existing Logamatic entries. Hover over a row to see the original log text. Telnet shows stored entries and the live stream in the language used when recording them. Raw telegrams stay unchanged. Technical system messages and Telnet command output are in English.
+
+`RX` marks received telegrams and `TX` marks sent telegrams. `RX!` indicates a checksum error and `+` marks a continuation line. Single handshake bytes are omitted. Consecutive identical telegrams share one entry. `× 124` means 124 occurrences including the first. The timestamp shows the most recent occurrence. The live Telnet stream still shows every telegram. Raw data is available directly in the WebUI. Updates and restores preserve the Logamatic values mode. Retired modes revert to **Off**.
 
 <img src="Doc/weubui_logger_km271-en.png" alt="KM271 connection, traffic counters and recorded Logamatic values" width="750">
+
+The system log and KM271 diagnostics show the day, month and local time on the ESP using a 24-hour clock, for example `01.01 00:22:05`. Entries recorded before the clock first synchronizes show `--.-- --:--:--`. The Telnet commands `log read syslog` and `log read kmlog` show the same timestamps.
 
 Each browser can open a different tab. Switching tabs leaves both recordings unchanged. The ESP keeps up to **150 lines per log in RAM**. Each log has its own sort order. **Refresh** reads the selected log again. **Clear** empties it for all browsers. Restarting clears both buffers.
 
@@ -399,7 +407,12 @@ In normal operation, Telnet and remote ArduinoOTA require a non-empty service pa
 
 Enable Telnet under **Access & security → Service access** and set a service password. Connect to the ESP address, for example `telnet 192.168.178.31`, and authenticate with that password. Enter `help` for the available commands. Telnet is separate from the optional WebUI login and is not an encrypted connection.
 
-<img src="Doc/telnet.png" alt="WebUI" width="750">
+| KM271 command | Effect |
+| --- | --- |
+| `log mode values` / `log mode raw` | Record decoded values or raw data in the same buffer as the WebUI |
+| `log disable` / `log enable` | Pause or resume recording |
+| `log read kmlog` / `log clear kmlog` | Read or clear the KM271 log |
+| `km271 stream start` / `km271 stream stop` | Start or stop live output of the selected mode independently of recording |
 
 ## Crash diagnostics
 

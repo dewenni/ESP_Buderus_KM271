@@ -92,4 +92,12 @@ int main() {
   sample(402, 1);
   sample(403, 0);
   assert(states.back() == "0" && pushes.size() == 3);
+  config.alarm.name[0] = 0;
+  config.alarm.pushover = true;
+  config.lang = 1;
+  config.mqtt.lang = 0;
+  setupAlarmInput(false);
+  assert(strcmp(alarmInputName(0), "Externer Alarm") == 0);
+  sample(404, 1);
+  assert(pushes.back().find("External alarm\nAlarm active") == 0);
 }

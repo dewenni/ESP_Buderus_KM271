@@ -1,13 +1,17 @@
 // The host compiles the complete production discovery file with real ArduinoJson.
 // Only configuration, timer ticks and MQTT publication are replaced locally.
 #include "discovery.cpp"
+#include <cassert>
 #include <iostream>
 #include <string>
 #include <vector>
 
 static AlarmState inputState;
 AlarmState alarmInputState() { return inputState; }
-const char *alarmInputName() { return "Leckwarnung Öltank"; }
+const char *alarmInputName(uint8_t language) {
+  assert(language == config.mqtt.lang);
+  return "Leckwarnung Öltank";
+}
 
 struct Publication { std::string topic, payload; bool retained; };
 static std::vector<Publication> publications;

@@ -172,7 +172,7 @@ void mqttHaConfig(KmType kmType, const char *name, const char *deviceClass, cons
     char id[64];
     snprintf(id, sizeof(id), "%s_external_input", deviceId);
     doc["uniq_id"] = id;
-    doc["name"] = alarmInputName();
+    doc["name"] = alarmInputName(config.mqtt.lang);
   }
 
   if (deviceClass) {

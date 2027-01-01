@@ -397,7 +397,7 @@ void updateKm271AlarmElements() {
     input["state"] = static_cast<int>(previousInput);
     input["gpio"] = alarmInputPin();
     input["low"] = alarmInputActiveLow();
-    input["name"] = alarmInputName();
+    input["name"] = alarmInputName(config.lang);
     if (alarmInputSince()[0]) input["since"] = alarmInputSince();
   }
   JsonArray slots = snapshot["slots"].to<JsonArray>();

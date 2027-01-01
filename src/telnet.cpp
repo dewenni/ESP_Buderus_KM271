@@ -36,7 +36,6 @@ void cmdRestart(char param[MAX_PAR][MAX_CHAR]);
 void cmdSimdata(char param[MAX_PAR][MAX_CHAR]);
 void cmdOilmeter(char param[MAX_PAR][MAX_CHAR]);
 void cmdLog(char param[MAX_PAR][MAX_CHAR]);
-void cmdDebug(char param[MAX_PAR][MAX_CHAR]);
 void cmdSerial(char param[MAX_PAR][MAX_CHAR]);
 void cmdKm271(char param[MAX_PAR][MAX_CHAR]);
 void cmdHA(char param[MAX_PAR][MAX_CHAR]);
@@ -45,12 +44,11 @@ void cmdTest(char param[MAX_PAR][MAX_CHAR]);
 Command commands[] = {
     {"cls", cmdCls, "Clear screen", ""},
     {"config", cmdConfig, "config commands", "<reset>"},
-    {"debug", cmdDebug, "configure debug options", "[enable], [disable], [filter], [filter <XX_XX_...>]"},
     {"disconnect", cmdDisconnect, "disconnect telnet", ""},
     {"help", cmdHelp, "Displays this help message", "[command]"},
     {"info", cmdInfo, "Print system information", ""},
     {"km271", cmdKm271, "km271 stream output", "<stream> <[start], [stop]>"},
-    {"log", cmdLog, "logger commands", "[enable], [disable], [read], [clear], [mode], [mode <1..5>]"},
+    {"log", cmdLog, "logger commands", "[enable], [disable], [read], [clear], [mode], [mode <values|raw>]"},
     {"oilmeter", cmdOilmeter, "Get or set oil-meter value", "[value]"},
     {"restart", cmdRestart, "Restart the ESP", ""},
     {"serial", cmdSerial, "serial stream output", "<stream> <[start], [stop]>"},
@@ -178,6 +176,10 @@ void cyclicTelnet() {
   }
 }
 
+static const char *kmLogModeName() {
+  return config.log.filter == LOG_FILTER_RAW ? KM_CFG_ARRAY::LOG_RAW[1] : KM_CFG_ARRAY::LOG_VALUES[1];
+}
+
 /**
  * *******************************************************************
  * @brief   telnet command: log commands
@@ -194,75 +196,30 @@ void cmdLog(char param[MAX_PAR][MAX_CHAR]) {
     telnetShell();
     // log: disable
   } else if (!strcmp(param[1], "disable") && strlen(param[2]) == 0) {
-    config.log.enable = false;
-    // updateSettingsValues();
+    pauseKmLog();
     telnet.println("disabled");
     // log enable
   } else if (!strcmp(param[1], "enable") && strlen(param[2]) == 0) {
     config.log.enable = true;
     telnet.println("enabled");
     // log: read buffer
-  } else if (!strcmp(param[1], "read") && !strcmp(param[2], "syslog") && strlen(param[3]) == 0) {
+  } else if (!strcmp(param[1], "read") && !strcmp(param[2], "syslog")) {
     readLogger(SYSLOG);
-  } else if (!strcmp(param[1], "read") && !strcmp(param[2], "kmlog") && strlen(param[3]) == 0) {
+  } else if (!strcmp(param[1], "read") && !strcmp(param[2], "kmlog")) {
     readLogger(KMLOG);
     // log clear buffer
-  } else if (!strcmp(param[1], "clear") && !strcmp(param[2], "syslog") && strlen(param[3]) == 0) {
+  } else if (!strcmp(param[1], "clear") && !strcmp(param[2], "syslog")) {
     clearLogBuffer(SYSLOG);
-  } else if (!strcmp(param[1], "clear") && !strcmp(param[2], "kmlog") && strlen(param[3]) == 0) {
+  } else if (!strcmp(param[1], "clear") && !strcmp(param[2], "kmlog")) {
     clearLogBuffer(KMLOG);
-    // log mode read
-  } else if (!strcmp(param[1], "mode") && strlen(param[2]) == 0) {
-    telnet.println(KM_CFG_ARRAY::LOG_FILTER[config.lang][config.log.filter]);
-    // log mode set
-  } else if (!strcmp(param[1], "mode") && strlen(param[2]) > 0) {
-    int mode = atoi(param[2]);
-    if (mode > 0 && mode < 7) {
-      config.log.filter = mode - 1;
-      clearLogBuffer(KMLOG);
-      telnet.println(KM_CFG_ARRAY::LOG_FILTER[config.lang][config.log.filter]);
-    } else {
-      telnet.println("invalid mode - mode must be between 1 and 6");
+  } else if (!strcmp(param[1], "mode")) {
+    if (!strcmp(param[2], "values") || !strcmp(param[2], "3")) setKmLogMode(LOG_FILTER_VALUES);
+    else if (!strcmp(param[2], "raw")) setKmLogMode(LOG_FILTER_RAW);
+    else if (*param[2]) {
+      telnet.println("use log mode values or log mode raw");
+      return;
     }
-  } else {
-    telnet.println("unknown parameter");
-  }
-}
-
-/**
- * *******************************************************************
- * @brief   telnet command: debug options
- * @param   params received parameters
- * @return  none
- * *******************************************************************/
-void cmdDebug(char param[MAX_PAR][MAX_CHAR]) {
-  if (strlen(param[1]) == 0 && strlen(param[2]) == 0) {
-    if (config.debug.enable) {
-      telnet.println("enabled");
-    } else {
-      telnet.println("disabled");
-    }
-    // debug: disable
-  } else if (!strcmp(param[1], "disable") && strlen(param[2]) == 0) {
-    config.debug.enable = false;
-    clearLogBuffer(KMLOG);
-    telnet.println("disabled");
-    // debug: enable
-  } else if (!strcmp(param[1], "enable") && strlen(param[2]) == 0) {
-    config.debug.enable = true;
-    clearLogBuffer(KMLOG);
-    telnet.println("enabled");
-    // debug: get filter
-  } else if (!strcmp(param[1], "filter") && strlen(param[2]) == 0) {
-    telnet.println(config.debug.filter);
-    // debug: set filter
-  } else if (!strcmp(param[1], "filter") && strlen(param[2]) != 0) {
-    char errMsg[256];
-    if (setDebugFilter(param[2], strlen(param[2]), errMsg, sizeof(errMsg))) {
-      telnet.println(config.debug.filter);
-    } else {
-      telnet.println(errMsg);
-    }
+    telnet.println(kmLogModeName());
   } else {
     telnet.println("unknown parameter");
   }
@@ -356,9 +313,7 @@ void cmdInfo(char param[MAX_PAR][MAX_CHAR]) {
   telnet.println("\nLOGGING-INFO");
   telnet.print(ansi.reset());
   telnet.printf("Logging: %s\n", config.log.enable ? "enabled" : "disabled");
-  telnet.printf("Log %s\n", KM_CFG_ARRAY::LOG_FILTER[config.lang][config.log.filter]);
-  telnet.printf("Debug: %s\n", config.debug.enable ? "enabled" : "disabled");
-  telnet.printf("Debug Filter: %s\n", config.debug.filter);
+  telnet.printf("Log mode: %s\n", kmLogModeName());
 
   telnet.println();
 }
@@ -448,7 +403,7 @@ void cmdSerial(char param[MAX_PAR][MAX_CHAR]) {
 void cmdKm271(char param[MAX_PAR][MAX_CHAR]) {
   if (!strcmp(param[1], "stream") && !strcmp(param[2], "start")) {
     telnetIF.km271Stream = true;
-    telnet.printf("km271 stream active - %s\n", KM_CFG_ARRAY::LOG_FILTER[config.lang][config.log.filter]);
+    telnet.printf("km271 stream active - %s\n", kmLogModeName());
     telnet.println("=> to abort streaming, send \"x\"");
   } else if (!strcmp(param[1], "stream") && !strcmp(param[2], "stop")) {
     telnetIF.km271Stream = false;
@@ -518,47 +473,25 @@ void cmdHelp(char param[MAX_PAR][MAX_CHAR]) {
  * @return  none
  * *******************************************************************/
 void readLogger(e_logTyp typ) {
-
-  s_logdata *pLogData;
-  if (typ == SYSLOG) {
-    pLogData = getLogBuffer(SYSLOG);
-  } else {
-    pLogData = getLogBuffer(KMLOG);
+  // Read the same timestamped snapshots as the WebUI, including a full ring
+  // whose next write position has wrapped to zero.
+  LogBatch batch;
+  readLogBatch(typ, true, 0, batch);
+  if (!batch.count) {
+    telnet.println("log empty");
+    return;
   }
-
-  int line = 0;
-  while (line < MAX_LOG_LINES) {
-    int lineIndex;
-    if (line == 0 && pLogData->lastLine == 0) {
-      telnet.println("log empty");
-      break;
-    } else if (pLogData->buffer[pLogData->lastLine][0] == '\0') {
-      lineIndex = line % MAX_LOG_LINES; // buffer is not full - start reading at element index 0
-    } else {
-      lineIndex = (pLogData->lastLine + line) % MAX_LOG_LINES; // buffer is full - start reading at element index "logData.lastLine"
+  telnet.println("<LOG-Begin>");
+  int printed = 0;
+  do {
+    for (uint8_t i = batch.replace; i < batch.count && printed < MAX_LOG_LINES; ++i) {
+      telnet.println(batch.entries[i]);
+      ++printed;
     }
-    if (lineIndex < 0) {
-      lineIndex += MAX_LOG_LINES;
-    }
-    if (lineIndex >= MAX_LOG_LINES) {
-      lineIndex = 0;
-    }
-    if (line == 0) {
-      telnet.printf("<LOG-Begin>\n%s\n", pLogData->buffer[lineIndex]); // add header
-      line++;
-    } else if (line == MAX_LOG_LINES - 1) {
-      telnet.printf("%s\n<LOG-END>\n", pLogData->buffer[lineIndex]); // add footer
-      line++;
-    } else {
-      if (pLogData->buffer[lineIndex][0] != '\0') {
-        telnet.printf("%s\n", pLogData->buffer[lineIndex]); // add messages
-        line++;
-      } else {
-        telnet.printf("<LOG-END>\n");
-        break;
-      }
-    }
-  }
+    if (!batch.more || printed >= MAX_LOG_LINES) break;
+    readLogBatch(typ, false, batch.cursor, batch);
+  } while (!batch.reset);
+  telnet.println("<LOG-END>");
 }
 
 /**

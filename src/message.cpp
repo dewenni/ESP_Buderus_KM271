@@ -6,6 +6,7 @@
 #include <message.h>
 #include <telnet.h>
 #include <ctype.h>
+#include <time.h>
 
 /* D E C L A R A T I O N S ****************************************************/
 #define MSG_BUF_SIZE 1024 // buffer size for messaging
@@ -34,6 +35,7 @@ struct PendingLogLine {
 static PendingLogLine pendingLogLines[4];
 static bool logRecording = true;
 static unsigned nextPendingLogLine = 0;
+static uint32_t rawCopies = 0;
 // Reserve the high cursor bit for the log source, so changing sources resets readers.
 static constexpr uint32_t LOG_REVISION_MASK = 0x7fffffffU;
 static HTTPClient http;
@@ -130,7 +132,7 @@ void checkHeapStatus() {
   if ((averageHeap * 100 / totalHeap) < HEAP_LOW_PERCENTAGE) {
     ESP_LOGW(TAG, "Warning: Heap memory below %i %%!", HEAP_LOW_PERCENTAGE);
     if (config.pushover.enable) {
-      addPushoverMsg("Warning: free Heap memory is critical!");
+      addPushoverMsg(config.lang ? "Warning: free Heap memory is critical!" : "Warnung: Freier Heap-Speicher ist kritisch!");
     }
   }
 }
@@ -166,9 +168,14 @@ void setLogLevel(uint8_t level) {
  * @param   format, args
  * @return  vprintf(format, args)
  * *******************************************************************/
+static uint32_t logTimestamp() {
+  const time_t now = time(nullptr);
+  return now > 0 && now <= UINT32_MAX ? static_cast<uint32_t>(now) : 0;
+}
+
 // Called with logMux held. Only remove the numeric IDF timestamp immediately
 // after the severity, never parentheses in the tag or message body.
-static void storeLogLine(s_logdata &data, const char *message, const char *timestamp) {
+static void storeLogLine(s_logdata &data, const char *message, uint32_t timestamp, int replaceBack = 0) {
   if (&data == &sysLog) {
     while (isspace(static_cast<unsigned char>(*message))) ++message;
   }
@@ -184,21 +191,19 @@ static void storeLogLine(s_logdata &data, const char *message, const char *times
     snprintf(cleaned, sizeof(cleaned), "%c %s", message[0], suffix);
     message = cleaned;
   }
-  char entry[MAX_LOG_ENTRY] = {};
-  const int prefixLength = snprintf(entry, sizeof(entry), "[%s]  ", timestamp);
-  if (prefixLength < 0) return;
-  size_t length = static_cast<size_t>(prefixLength);
-  if (length >= sizeof(entry)) length = sizeof(entry) - 1;
-  // Truncate the message deliberately at the existing entry limit.
-  while (*message && length < sizeof(entry) - 1) entry[length++] = *message++;
-  entry[length] = '\0';
-  memcpy(data.buffer[data.lastLine], entry, sizeof(entry));
+  const int index = (data.lastLine + MAX_LOG_LINES - replaceBack) % MAX_LOG_LINES;
+  LogEntry &entry = data.buffer[index];
+  entry.timestamp = timestamp;
+  const size_t length = strnlen(message, sizeof(entry.text) - 1);
+  memcpy(entry.text, message, length);
+  entry.text[length] = '\0';
+  if (replaceBack) return;
   data.lastLine = (data.lastLine + 1) % MAX_LOG_LINES;
   if (data.count < MAX_LOG_LINES) ++data.count;
   data.revision = (data.revision + 1) & LOG_REVISION_MASK;
 }
 
-static void captureLogFragment(const char *fragment, TaskHandle_t task, const char *timestamp) {
+static void captureLogFragment(const char *fragment, TaskHandle_t task, uint32_t timestamp) {
   portENTER_CRITICAL(&logMux);
   if (!logRecording) {
     portEXIT_CRITICAL(&logMux);
@@ -251,7 +256,7 @@ int custom_vprintf(const char *format, va_list args) {
 
   if (length >= 0) {
     const TaskHandle_t task = xTaskGetCurrentTaskHandle();
-    const char *timestamp = EspStrUtil::getDateTimeString();
+    const uint32_t timestamp = logTimestamp();
     captureLogFragment(raw_message, task, timestamp);
     // The terminating newline may have been truncated as well.
     if (length >= static_cast<int>(sizeof(raw_message))) captureLogFragment("\n", task, timestamp);
@@ -283,12 +288,11 @@ void clearLogBuffer(e_logTyp typ) {
   if (typ == SYSLOG) {
     for (auto &pending : pendingLogLines) pending = PendingLogLine{};
   }
+  if (typ == KMLOG) rawCopies = 0;
   data->lastLine = 0;
   data->count = 0;
   data->revision = (data->revision + 1) & LOG_REVISION_MASK;
-  for (int i = 0; i < MAX_LOG_LINES; i++) {
-    memset(data->buffer[i], 0, sizeof(data->buffer[i]));
-  }
+  memset(data->buffer, 0, sizeof(data->buffer));
   portEXIT_CRITICAL(&logMux);
 }
 
@@ -305,27 +309,55 @@ uint32_t logRevision(e_logTyp typ) {
   s_logdata *data = getLogBuffer(typ);
   if (!data) return 0;
   portENTER_CRITICAL(&logMux);
-  const uint32_t revision = data->revision | (static_cast<uint32_t>(typ) << 31);
+  // Notifications include edits. Pagination itself counts only appended rows.
+  const uint32_t revision = ((data->revision + data->edits) & LOG_REVISION_MASK) | (static_cast<uint32_t>(typ) << 31);
   portEXIT_CRITICAL(&logMux);
   return revision;
 }
 
 void readLogBatch(e_logTyp typ, bool full, uint32_t cursor, LogBatch &batch) {
   s_logdata *data = getLogBuffer(typ);
+  uint32_t timestamps[LOG_BATCH_LINES];
   const uint32_t source = static_cast<uint32_t>(typ) << 31;
   portENTER_CRITICAL(&logMux);
   uint32_t remaining = (data->revision - (cursor & LOG_REVISION_MASK)) & LOG_REVISION_MASK;
   batch.reset = full || (cursor & ~LOG_REVISION_MASK) != source || remaining > data->count;
   if (batch.reset) remaining = data->count;
+  // A reader may have missed repeats just before a different frame arrived.
+  // Refresh only the counted rows at its cursor, including continuation lines.
+  batch.replace = 0;
+  if (typ == KMLOG && !batch.reset && data->edits) {
+    while (remaining < data->count && batch.replace < 3) {
+      const int previous = (data->lastLine + MAX_LOG_LINES - remaining - 1) % MAX_LOG_LINES;
+      if (!strstr(data->buffer[previous].text, " × ")) break;
+      ++batch.replace;
+      ++remaining;
+    }
+  }
   batch.count = remaining < LOG_BATCH_LINES ? remaining : LOG_BATCH_LINES;
   int index = (data->lastLine + MAX_LOG_LINES - remaining) % MAX_LOG_LINES;
   for (uint8_t i = 0; i < batch.count; ++i) {
-    memcpy(batch.entries[i], data->buffer[index], MAX_LOG_ENTRY);
+    const LogEntry &entry = data->buffer[index];
+    timestamps[i] = entry.timestamp;
+    memcpy(batch.entries[i] + LOG_PREFIX_LENGTH, entry.text, sizeof(entry.text));
     index = (index + 1) % MAX_LOG_LINES;
   }
   batch.cursor = source | ((data->revision - remaining + batch.count) & LOG_REVISION_MASK);
   batch.more = remaining > batch.count;
   portEXIT_CRITICAL(&logMux);
+
+  // Format the snapshot outside the critical section. Boot messages without
+  // a valid clock must not acquire the time of a later NTP synchronization.
+  for (uint8_t i = 0; i < batch.count; ++i) {
+    const time_t stamp = timestamps[i];
+    struct tm local;
+    char *line = batch.entries[i];
+    if (!stamp || !localtime_r(&stamp, &local) || local.tm_year + 1900 < 2021 ||
+        !strftime(line, LOG_PREFIX_LENGTH, "%d.%m %H:%M:%S", &local)) {
+      memcpy(line, "--.-- --:--:--", LOG_PREFIX_LENGTH - 2);
+    }
+    line[LOG_PREFIX_LENGTH - 2] = line[LOG_PREFIX_LENGTH - 1] = ' ';
+  }
 }
 
 /**
@@ -335,7 +367,7 @@ void readLogBatch(e_logTyp typ, bool full, uint32_t cursor, LogBatch &batch) {
 void addLogBuffer(e_logTyp typ, const char *message) {
   s_logdata *data = getLogBuffer(typ);
   if (!data || !*message) return;
-  const char *timestamp = EspStrUtil::getDateTimeString();
+  const uint32_t timestamp = logTimestamp();
   portENTER_CRITICAL(&logMux);
   storeLogLine(*data, message, timestamp);
   portEXIT_CRITICAL(&logMux);
@@ -359,6 +391,96 @@ void messageSetup() {
   initHeapMonitoring();
 }
 
+void pauseKmLog() {
+  portENTER_CRITICAL(&logMux);
+  config.log.enable = false;
+  rawCopies = 0;
+  portEXIT_CRITICAL(&logMux);
+}
+
+// Compare complete wire frames, never individual chunks or register numbers.
+void logKmFrame(const char *direction, const uint8_t *data, size_t length) {
+  if (!length || config.log.filter != LOG_FILTER_RAW || (!config.log.enable && !telnetIF.km271Stream)) return;
+  static constexpr char hex[] = "0123456789ABCDEF";
+  constexpr size_t chunk = (LOG_TEXT_SIZE - sizeof("RX!+ × 4294967295")) / 3;
+  constexpr size_t maxBytes = 2 * KM_RX_BUF_LEN + 3;
+  static_assert(maxBytes <= 3 * chunk, "Increase the raw log overlap for longer frames");
+  if (length > maxBytes) return;
+  const size_t parts = (length + chunk - 1) / chunk;
+  char lines[3][LOG_TEXT_SIZE];
+  for (size_t part = 0; part < parts; ++part) {
+    char *line = lines[part];
+    size_t pos = snprintf(line, LOG_TEXT_SIZE, "%.3s%s", direction, part ? "+" : "");
+    for (size_t i = part * chunk; i < length && i < (part + 1) * chunk; ++i) {
+      line[pos++] = ' ';
+      line[pos++] = hex[data[i] >> 4];
+      line[pos++] = hex[data[i] & 15];
+    }
+    line[pos] = '\0';
+  }
+
+  if (config.log.enable) {
+    static uint8_t previous[maxBytes];
+    static size_t previousLength;
+    static char previousDirection[4];
+    const uint32_t timestamp = logTimestamp();
+    portENTER_CRITICAL(&logMux);
+    if (config.log.enable && config.log.filter == LOG_FILTER_RAW) {
+      const bool repeat = rawCopies && length == previousLength && !strcmp(direction, previousDirection) &&
+                          !memcmp(data, previous, length);
+      if (repeat) {
+        if (rawCopies < UINT32_MAX) ++rawCopies;
+        ++kmLog.edits;
+      } else {
+        memcpy(previous, data, length);
+        previousLength = length;
+        snprintf(previousDirection, sizeof(previousDirection), "%.3s", direction);
+        rawCopies = 1;
+      }
+      for (size_t i = 0; i < parts; ++i) {
+        char *line = lines[i];
+        const size_t used = strlen(line);
+        if (repeat) snprintf(line + used, LOG_TEXT_SIZE - used, " × %lu", (unsigned long)rawCopies);
+        storeLogLine(kmLog, line, timestamp, repeat ? parts - i : 0);
+        line[used] = '\0';
+      }
+    }
+    portEXIT_CRITICAL(&logMux);
+  }
+  // An explicit live stream remains a lossless trace.
+  if (telnetIF.km271Stream)
+    for (size_t i = 0; i < parts; ++i) telnet.println(lines[i]);
+}
+
+// A single event may have two recipients with independent language settings.
+void km271Feedback(const char *de, const char *en) {
+  char text[256];
+  if (config.mqtt.enable) {
+    snprintf(text, sizeof(text), "%s/message", config.mqtt.topic);
+    mqttPublish(text, config.mqtt.lang ? en : de, false);
+  }
+  if (config.pushover.enable && config.pushover.filter == MSG_FILTER_INFO) {
+    snprintf(text, sizeof(text), config.lang ? "Message: %s" : "Meldung: %s", config.lang ? en : de);
+    addPushoverMsg(text);
+  }
+}
+
+void km271Alarm(uint8_t index, const char *const labels[], const char *value, bool active) {
+  km271Msg(KM_TYP_ALARM, labels[config.mqtt.lang], value);
+  if (!active || !config.pushover.enable ||
+      (config.pushover.filter != MSG_FILTER_ALARM && config.pushover.filter != MSG_FILTER_INFO)) return;
+
+  // Decode the same telegram for Pushover without changing the MQTT cache.
+  char text[256];
+  const int prefix = snprintf(text, sizeof(text), "%s = ", labels[config.lang]);
+  if (prefix < 0 || static_cast<size_t>(prefix) >= sizeof(text)) return;
+  if (config.lang == config.mqtt.lang)
+    snprintf(text + prefix, sizeof(text) - prefix, "%s", value);
+  else
+    km271GetAlarmText(index, text + prefix, sizeof(text) - prefix, config.lang);
+  addPushoverMsg(text);
+}
+
 /**
  * *******************************************************************
  * @brief   Message from KM271
@@ -379,7 +501,7 @@ void km271Msg(e_kmMsgTyp typ, const char *desc, const char *value) {
     }
     if ((config.log.enable || telnetIF.km271Stream) && config.log.filter == LOG_FILTER_VALUES) {
       snprintf(tmpMsg, sizeof(tmpMsg), "Config: %s = %s", desc, value);
-      // Keep three timer points inside MAX_LOG_ENTRY, including the timestamp.
+      // Keep three timer points inside the message text budget.
       // Only presentation is compacted; MQTT above keeps its topic and value.
       if (strlen(desc) == 11 &&
           (!strncmp(desc, "HK1_Timer", 9) || !strncmp(desc, "HK2_Timer", 9) ||
@@ -404,13 +526,10 @@ void km271Msg(e_kmMsgTyp typ, const char *desc, const char *value) {
       snprintf(newCfgTopic, sizeof(newCfgTopic), "%s/status/%s", config.mqtt.topic, desc);
       mqttPublish(newCfgTopic, value, false);
     }
-    if (config.log.enable && config.log.filter == LOG_FILTER_VALUES) {
+    if ((config.log.enable || telnetIF.km271Stream) && config.log.filter == LOG_FILTER_VALUES) {
       snprintf(tmpMsg, sizeof(tmpMsg), "Status: %s = %s", desc, value);
-      addLogBuffer(KMLOG, tmpMsg);
-    }
-    if (telnetIF.km271Stream && config.log.filter == LOG_FILTER_VALUES) {
-      snprintf(tmpMsg, sizeof(tmpMsg), "Status: %s = %s", desc, value);
-      telnet.println(tmpMsg);
+      if (config.log.enable) addLogBuffer(KMLOG, tmpMsg);
+      if (telnetIF.km271Stream) telnet.println(tmpMsg);
     }
     break;
 
@@ -421,81 +540,12 @@ void km271Msg(e_kmMsgTyp typ, const char *desc, const char *value) {
       snprintf(newCfgTopic, sizeof(newCfgTopic), "%s/sensor/%s", config.mqtt.topic, desc);
       mqttPublish(newCfgTopic, value, false);
     }
-    if (config.log.enable && config.log.filter == LOG_FILTER_VALUES) {
-      snprintf(tmpMsg, sizeof(tmpMsg), "Sensor: %s = %s", desc, value);
-      addLogBuffer(KMLOG, tmpMsg);
-    }
-    if (telnetIF.km271Stream && config.log.filter == LOG_FILTER_VALUES) {
-      snprintf(tmpMsg, sizeof(tmpMsg), "Sensor: %s = %s", desc, value);
-      telnet.println(tmpMsg);
-    }
     break;
 
-  case KM_TYP_ALARM: // unacknowledged alarm message from Logamatic
-
-    // desc = subtopic / value = value
+  case KM_TYP_ALARM:
     if (config.mqtt.enable) {
       snprintf(newCfgTopic, sizeof(newCfgTopic), "%s/alarm/%s", config.mqtt.topic, desc);
       mqttPublish(newCfgTopic, value, false);
-    }
-    if (config.pushover.enable && (config.pushover.filter == MSG_FILTER_ALARM || config.pushover.filter == MSG_FILTER_INFO)) {
-      snprintf(tmpMsg, sizeof(tmpMsg), "%s = %s", desc, value);
-      addPushoverMsg(tmpMsg);
-    }
-    if (config.log.enable && (config.log.filter == LOG_FILTER_ALARM || config.log.filter == LOG_FILTER_INFO)) {
-      snprintf(tmpMsg, sizeof(tmpMsg), "%s = %s", desc, value);
-      addLogBuffer(KMLOG, tmpMsg);
-    }
-    if (telnetIF.km271Stream && (config.log.filter == LOG_FILTER_ALARM || config.log.filter == LOG_FILTER_INFO)) {
-      snprintf(tmpMsg, sizeof(tmpMsg), "%s = %s", desc, value);
-      telnet.println(tmpMsg);
-    }
-    break;
-
-  case KM_TYP_ALARM_H: // acknowledged alarm message from Logamatic (History)
-
-    // desc = subtopic / value = value
-    if (config.mqtt.enable) {
-      snprintf(newCfgTopic, sizeof(newCfgTopic), "%s/alarm/%s", config.mqtt.topic, desc);
-      mqttPublish(newCfgTopic, value, false);
-    }
-    break;
-
-  case KM_TYP_DEBUG: // all messages from Logamatic - filtered by config.debug.filter
-
-    // desc = description / value = NONE
-    if (config.mqtt.enable) {
-      snprintf(newCfgTopic, sizeof(newCfgTopic), "%s/debug_message", config.mqtt.topic);
-      mqttPublish(newCfgTopic, desc, false);
-    }
-    if (config.log.enable && config.log.filter == LOG_FILTER_DEBUG) {
-      snprintf(tmpMsg, sizeof(tmpMsg), "debug : %s", desc);
-      addLogBuffer(KMLOG, tmpMsg);
-    }
-    if (telnetIF.km271Stream && config.log.filter == LOG_FILTER_DEBUG) {
-      snprintf(tmpMsg, sizeof(tmpMsg), "debug : %s", desc);
-      telnet.println(tmpMsg);
-    }
-    break;
-
-  case KM_TYP_MESSAGE: // feedback messages from Logamatic
-
-    // desc = description / value = NONE
-    if (config.mqtt.enable) {
-      snprintf(newCfgTopic, sizeof(newCfgTopic), "%s/message", config.mqtt.topic);
-      mqttPublish(newCfgTopic, desc, false);
-    }
-    if (config.pushover.enable && config.pushover.filter == MSG_FILTER_INFO) {
-      snprintf(tmpMsg, sizeof(tmpMsg), "Message: %s", desc);
-      addPushoverMsg(tmpMsg);
-    }
-    if (config.log.enable && config.log.filter == LOG_FILTER_INFO) {
-      snprintf(tmpMsg, sizeof(tmpMsg), "Message : %s", desc);
-      addLogBuffer(KMLOG, tmpMsg);
-    }
-    if (telnetIF.km271Stream && config.log.filter == LOG_FILTER_INFO) {
-      snprintf(tmpMsg, sizeof(tmpMsg), "Message : %s", desc);
-      telnet.println(tmpMsg);
     }
     break;
 
@@ -517,23 +567,6 @@ void km271Msg(e_kmMsgTyp typ, const char *desc, const char *value) {
     }
     break;
 
-  case KM_TYP_UNDEF_MSG: // unknown messages from Logamatic
-
-    // desc = description / value = NONE
-    if (config.mqtt.enable) {
-      snprintf(newCfgTopic, sizeof(newCfgTopic), "%s/undefined_message", config.mqtt.topic);
-      mqttPublish(newCfgTopic, desc, false);
-    }
-    if (config.log.enable && config.log.filter == LOG_FILTER_UNKNOWN) {
-      snprintf(tmpMsg, sizeof(tmpMsg), "undef msg : %s", desc);
-      addLogBuffer(KMLOG, tmpMsg);
-    }
-    if (telnetIF.km271Stream && config.log.filter == LOG_FILTER_UNKNOWN) {
-      snprintf(tmpMsg, sizeof(tmpMsg), "undef msg : %s", desc);
-      telnet.println(tmpMsg);
-    }
-    break;
-
   default:
     break;
   }
@@ -546,7 +579,7 @@ void km271Msg(e_kmMsgTyp typ, const char *desc, const char *value) {
  * @return  none
  * *******************************************************************/
 void addPushoverMsg(const char *str) {
-  const char *bufferFullMsg = "send buffer full!";
+  const char *bufferFullMsg = config.lang ? "send buffer full!" : "Sendepuffer voll!";
   int remainingSpace = MSG_BUF_SIZE - strlen(pushoverBuffer) - 1;
   if (remainingSpace >= (strlen(str) + 1)) {
     snprintf(pushoverBuffer + strlen(pushoverBuffer), remainingSpace + 1, "%s\n", str);
@@ -580,51 +613,6 @@ void sendPushoverMsg() {
   http.POST(jsonBuffer);                             // Send the POST request with the JSON data
   http.end();                                        // Close the connection
   memset(pushoverBuffer, 0, sizeof(pushoverBuffer)); // clean message buffer
-}
-
-/**
- * *******************************************************************
- * @brief   check Debug Filter format
- * @param   input       given input string
- * @param   input_len   input string length
- * @param   msg         return string
- * @param   msg_len     return string length
- * @return  true:
- * *******************************************************************/
-bool setDebugFilter(char *input, size_t input_len, char *errMsg, size_t errMsg_len) {
-  if (input_len == 32) { // 32 characters: 11 Hex-values + 10 separators "_"
-    // Iteration thru payload
-    char payloadCpy[33];
-    snprintf(payloadCpy, sizeof(payloadCpy), "%s", input);
-    char *token = strtok(input, "_");
-    size_t i = 0;
-    while (token != NULL && i < 11) {
-      // check, if the substring contains valid hex values
-      size_t tokenLen = strlen(token);
-      if (tokenLen != 2 || (!isxdigit(token[0]) && token[0] != 'X') || (!isxdigit(token[1]) && token[1] != 'X')) {
-        // invalid hex values found
-        strncpy(errMsg, "invalid hex parameter", errMsg_len);
-        return false;
-      }
-      token = strtok(NULL, "_"); // next substring
-      i++;
-    }
-    // check if all 11 hex values are found
-    if (i == 11) {
-      // everything seems to be valid - save
-      snprintf(config.debug.filter, sizeof(config.debug.filter), "%s", payloadCpy);
-      configSaveToFile();
-      return true;
-    } else {
-      // not enough hex values found
-      strncpy(errMsg, "not enough hex parameter", errMsg_len);
-      return false;
-    }
-  } else {
-    // invalid parameter length
-    strncpy(errMsg, "invalid parameter size", errMsg_len);
-    return false;
-  }
 }
 
 /**

@@ -7,12 +7,8 @@ enum e_kmMsgTyp {
   KM_TYP_CONFIG,    // Config Value
   KM_TYP_SENSOR,    // Sensor Value
   KM_TYP_ALARM,     // Alarm Message
-  KM_TYP_ALARM_H,   // Alarm History Message
-  KM_TYP_DEBUG,     // Debug Message
-  KM_TYP_MESSAGE,   // feedback Message
   KM_TYP_INFO,      // Info Message
   KM_TYP_KM_DEBUG,  // KM271-Info Message
-  KM_TYP_UNDEF_MSG, // undefined Message
 };
 
 enum e_logTyp {
@@ -21,13 +17,23 @@ enum e_logTyp {
 };
 
 #define MAX_LOG_LINES 150 // max log lines
-#define MAX_LOG_ENTRY 100 // max length of one entry
+#define MAX_LOG_ENTRY 100 // scratch space for incoming system log fragments
+
+// Preserve the original 74 bytes of message text plus the terminator.
+constexpr size_t LOG_TEXT_SIZE = 75;
+constexpr size_t LOG_PREFIX_LENGTH = sizeof("DD.MM HH:MM:SS  ") - 1;
+struct LogEntry {
+  uint32_t timestamp;
+  char text[LOG_TEXT_SIZE];
+};
+static_assert(sizeof(LogEntry) <= 80, "Check RAM budget for both log buffers");
 
 struct s_logdata {
   int lastLine;
   uint16_t count;
   uint32_t revision;
-  char buffer[MAX_LOG_LINES][MAX_LOG_ENTRY];
+  uint32_t edits; // In-place changes do not advance the row cursor.
+  LogEntry buffer[MAX_LOG_LINES];
 };
 
 
@@ -36,16 +42,21 @@ void addPushoverMsg(const char *str);
 void messageSetup();
 void messageCyclic();
 void km271Msg(e_kmMsgTyp typ, const char *desc, const char *value);
+void km271Feedback(const char *de, const char *en);
+inline void km271Feedback(const char *const text[]) { km271Feedback(text[0], text[1]); }
+void km271Alarm(uint8_t index, const char *const labels[], const char *value, bool active);
 void addLogBuffer(e_logTyp typ, const char *message);
 void clearLogBuffer(e_logTyp typ);
-bool setDebugFilter(char *input, size_t input_len, char *errMsg, size_t errMsg_len);
+void pauseKmLog();
+void logKmFrame(const char *direction, const uint8_t *data, size_t length);
 s_logdata *getLogBuffer(e_logTyp typ);
 // Small, chronological copies; never send WebSocket data from the log callback.
 constexpr uint8_t LOG_BATCH_LINES = 8;
 struct LogBatch {
-  char entries[LOG_BATCH_LINES][MAX_LOG_ENTRY];
+  char entries[LOG_BATCH_LINES][LOG_PREFIX_LENGTH + LOG_TEXT_SIZE];
   uint32_t cursor;
   uint8_t count;
+  uint8_t replace;
   bool reset;
   bool more;
 };

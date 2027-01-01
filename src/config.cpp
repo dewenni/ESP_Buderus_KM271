@@ -77,17 +77,24 @@ void configSetup() {
   configFinalCheck();
 }
 
+void setKmLogMode(e_LogFltTyp mode) {
+  if (config.log.filter != mode) {
+    config.log.filter = mode;
+    clearLogBuffer(KMLOG);
+  }
+  config.log.enable = true;
+}
+
 void configFinalCheck() {
 
-  // Clamp every field that is later used as an array index. The web UI
-  // callbacks validate these, but a hand-edited or uploaded config.json does
-  // not go through them - and config.lang indexes arrays of exactly MAX_LANG
-  // entries, while config.log.filter indexes LOG_FILTER[][6]. An out-of-range
-  // value read from the file would otherwise be dereferenced as a wild
-  // pointer on the next web UI page load or log write.
+  // Backups can bypass WebUI validation of language indices.
   config.lang = constrain(config.lang, 0, MAX_LANG - 1);
   config.mqtt.lang = constrain(config.mqtt.lang, 0, MAX_LANG - 1);
-  config.log.filter = constrain(config.log.filter, 0, LOG_FILTER_SYSTEM);
+  // Retired modes in old backups must not start a different recording.
+  if (config.log.filter != LOG_FILTER_VALUES && config.log.filter != LOG_FILTER_RAW) {
+    config.log.enable = false;
+    config.log.filter = LOG_FILTER_VALUES;
+  }
 
   // Older configurations used zero as the fallback for Debug.
   if (config.log.level < 1 || config.log.level > 4) config.log.level = 4;
@@ -507,9 +514,6 @@ void configSaveToFile() {
     ESP_LOGE(TAG, "error encrypting auth Password");
   }
 
-  doc["debug"]["enable"] = config.debug.enable;
-  doc["debug"]["filter"] = config.debug.filter;
-
   doc["sensor"]["ch1_enable"] = config.sensor.ch1_enable;
   doc["sensor"]["ch1_name"] = config.sensor.ch1_name;
   doc["sensor"]["ch1_description"] = config.sensor.ch1_description;
@@ -762,12 +766,6 @@ void configLoadFromFile() {
       } else {
         ESP_LOGE(TAG, "error decrypting auth password");
       }
-    }
-
-    loadCfg(config.debug.enable, doc["debug"]["enable"]);
-    EspStrUtil::readJSONstring(config.debug.filter, sizeof(config.debug.filter), doc["debug"]["filter"]);
-    if (strlen(config.debug.filter) == 0) {
-      strcpy(config.debug.filter, "XX_XX_XX_XX_XX_XX_XX_XX_XX_XX_XX");
     }
 
     loadCfg(config.sensor.ch1_enable, doc["sensor"]["ch1_enable"]);

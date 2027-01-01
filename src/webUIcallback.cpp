@@ -81,14 +81,14 @@ static bool processWebConfigCommand(const char *elementId, const char *value) {
     errno = 0;
     const float number = strtof(value, &end);
     if (end == value || *end != '\0' || errno == ERANGE || !std::isfinite(number)) {
-      km271Msg(KM_TYP_MESSAGE, "invalid configuration value", "");
+      km271Feedback("Ungültiger Konfigurationswert", "invalid configuration value");
     } else if (input.fractional) {
       km271sendCmdFlt(input.command, number);
     } else if (static_cast<double>(number) >= INT_MIN && static_cast<double>(number) <= INT_MAX &&
                number == static_cast<int>(number)) {
       km271sendCmd(input.command, static_cast<int>(number));
     } else {
-      km271Msg(KM_TYP_MESSAGE, "invalid configuration value", "");
+      km271Feedback("Ungültiger Konfigurationswert", "invalid configuration value");
     }
     return true;
   }
@@ -586,15 +586,9 @@ void webCallback(const char *elementId, const char *value) {
 
   // Pausing one recording keeps its last setting and the other log intact.
   if (!strcmp(elementId, "cfg_logger_filter")) {
-    if (!strcmp(value, "-1")) {
-      config.log.enable = false;
-    } else if (value[0] >= '0' && value[0] <= '4' && !value[1]) {
-      config.log.enable = true;
-      if (config.log.filter != value[0] - '0') {
-        config.log.filter = value[0] - '0';
-        clearLogBuffer(KMLOG);
-      }
-    }
+    if (!strcmp(value, "-1")) pauseKmLog();
+    else if (!strcmp(value, "2")) setKmLogMode(LOG_FILTER_VALUES);
+    else if (!strcmp(value, "6")) setKmLogMode(LOG_FILTER_RAW);
   }
   if (!strcmp(elementId, "cfg_logger_level") && value[0] >= '0' && value[0] <= '4' && !value[1]) {
     const int level = value[0] - '0';

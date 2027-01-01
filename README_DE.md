@@ -194,6 +194,8 @@ Reserviere eine feste IP für die MAC-Adresse der richtigen Schnittstelle oder w
 
 Die MQTT-Sprache wird unabhängig von der WebUI-Sprache eingestellt. Eine Änderung kann Topic-Namen und Text-Payloads verändern. Prüfe deshalb vorher bestehende Automationen.
 
+Die WebUI-Sprache gilt auch für Pushover-Meldungen und die Anzeige der Logamatic-Werte in der Diagnose. Du kannst die Oberfläche jederzeit auf Englisch umstellen und die deutschen MQTT-Topics, Textwerte und Befehle beibehalten.
+
 Der **WLAN-Energiesparmodus** reduziert den Stromverbrauch und ist standardmäßig aktiv. Bei Verbindungsproblemen kann er testweise abgeschaltet werden; die Änderung gilt ab der nächsten WLAN-Verbindung oder nach einem Neustart.
 
 Bei W5500-Anbindungen mit bestücktem PCA9306 unter **Netzwerk → Ethernet → Level-Shifter aktivieren** den zur Platine passenden GPIO EN konfigurieren. Die Option gibt beim Ethernet-Start den Reset-Signalweg frei und wird nach einem Neustart wirksam. Ohne diesen Pegelwandler bleibt sie aus; die Ethernet-Hilfe erklärt die Verdrahtung.
@@ -325,9 +327,15 @@ Zu den Geräteinformationen gehören Firmware-Version, Laufzeit und Neustartgrun
 
 **KM271-Diagnose** zeigt den Verbindungszustand und die empfangenen und gesendeten Datenmengen. Der Verbindungszustand beruht auf dem Log-Modus der Logamatic. Steigende Bytezähler allein bestätigen keine gültige Kommunikation.
 
-Wähle Alarme, Alarme und Informationen, Logamatic-Werte, unbekannte Datagramme oder Debug-Datagramme. Für gefilterte Rohdaten zusätzlich in Telnet mit `debug enable` die Ausgabe aktivieren und mit `debug filter` den Filter prüfen. Ein anderer Aufzeichnungsmodus leert nur das KM271-Log. **Aus** erhält die Einträge.
+**Aus** pausiert die Aufzeichnung und erhält die Einträge. **Logamatic-Werte** zeigt ausgewertete Status- und Konfigurationswerte. **Rohwerte** zeigt die Datentelegramme der seriellen Schnittstelle in Hex, einschließlich Prüfsumme. Ein Wechsel zwischen den beiden aktiven Modi leert nur das KM271-Log.
+
+Beim Sprachwechsel übersetzt der Browser auch bereits angezeigte Logamatic-Werte. Halte den Mauszeiger über eine Zeile, um den gespeicherten Originaltext zu sehen. Telnet gibt die gespeicherten Einträge und den Livestream in der jeweiligen Aufzeichnungssprache aus. Rohtelegramme bleiben unverändert. Technische Systemmeldungen und Telnet-Befehlsausgaben sind auf Englisch.
+
+`RX` kennzeichnet empfangene und `TX` gesendete Telegramme. `RX!` markiert eine fehlerhafte Prüfsumme, `+` eine Fortsetzungszeile. Einzelne Handshake-Bytes bleiben ausgeblendet. Aufeinanderfolgende identische Telegramme werden zusammengefasst. `× 124` bedeutet 124 Vorkommen einschließlich des ersten. Der Zeitstempel gibt das letzte Vorkommen an. Der Telnet-Livestream zeigt weiterhin jedes Telegramm. Die Rohwerte sind direkt in der WebUI verfügbar. Bei einem Update oder einer Wiederherstellung bleibt der Modus **Logamatic-Werte** erhalten. Entfallene Modi werden auf **Aus** gesetzt.
 
 <img src="Doc/weubui_logger_km271.png" alt="KM271-Verbindung, Datenmengen und aufgezeichnete Logamatic-Werte" width="750">
+
+Systemlog und KM271-Diagnose zeigen die lokale Zeit des ESP mit Tag und Monat im 24-Stunden-Format, etwa `01.01 00:22:05`. Einträge vor der ersten Zeitsynchronisation tragen den Platzhalter `--.-- --:--:--`. Über Telnet zeigen `log read syslog` und `log read kmlog` dieselben Zeitstempel.
 
 Jeder Browser kann einen anderen Reiter öffnen. Bei einem Reiterwechsel laufen beide Aufzeichnungen unverändert weiter. Der ESP speichert pro Log bis zu **150 Zeilen im RAM**. Die Sortierung lässt sich je Log einstellen. **Aktualisieren** liest das gewählte Log erneut. **Löschen** leert es für alle Browser. Ein Neustart leert beide Puffer.
 
@@ -400,7 +408,12 @@ Im normalen Betrieb benötigen Telnet und Remote ArduinoOTA ein nicht leeres Ser
 
 Aktiviere Telnet unter **Zugriff & Sicherheit → Service-Zugänge** und setze ein Service-Passwort. Verbinde dich mit der ESP-Adresse, beispielsweise `telnet 192.168.178.31`, und melde dich mit diesem Passwort an. `help` zeigt die verfügbaren Befehle. Telnet ist von der optionalen WebUI-Anmeldung getrennt und überträgt unverschlüsselt.
 
-<img src="Doc/telnet.png" alt="WebUI" width="750">
+| KM271-Befehl | Wirkung |
+| --- | --- |
+| `log mode values` / `log mode raw` | Im selben Puffer wie in der WebUI ausgewertete Werte oder Rohwerte aufzeichnen |
+| `log disable` / `log enable` | Aufzeichnung pausieren oder fortsetzen |
+| `log read kmlog` / `log clear kmlog` | KM271-Log auslesen oder leeren |
+| `km271 stream start` / `km271 stream stop` | Live-Ausgabe des gewählten Modus unabhängig von der Aufzeichnung starten oder beenden |
 
 ## Absturzdiagnose
 

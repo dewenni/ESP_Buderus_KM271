@@ -14,7 +14,6 @@
 #include <oilmeter.h>
 
 /* V A R I A B L E S ********************************************************/
-static char tmpMsg[300] = {'\0'};
 static const char *TAG = "OIL";             // LOG TAG
 static bool errTriggerGpioNotSet = false;   // flag for error message
 static bool errPulsePerLiterNotSet = false; // flag for error message
@@ -58,8 +57,10 @@ void cmdSetOilmeter(long setvalue) {
   data.oilcounter = setvalue;
   cmdStoreOilmeter();
 
-  snprintf(tmpMsg, sizeof(tmpMsg), "oilcounter was set to: %ld = %.2f L", data.oilcounter, ((float)data.oilcounter) / 100.0);
-  km271Msg(KM_TYP_MESSAGE, tmpMsg, "");
+  char messageDe[96], messageEn[96];
+  snprintf(messageDe, sizeof(messageDe), "Ölzähler wurde gesetzt auf: %ld = %.2f L", data.oilcounter, ((float)data.oilcounter) / 100.0);
+  snprintf(messageEn, sizeof(messageEn), "oilcounter was set to: %ld = %.2f L", data.oilcounter, ((float)data.oilcounter) / 100.0);
+  km271Feedback(messageDe, messageEn);
 
   sendOilmeter();
 }

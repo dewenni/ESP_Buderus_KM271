@@ -89,7 +89,8 @@ It compiles the actual production prefix of `src/km271.cpp` up to the applicatio
 decoder `parseInfo`, with the real timer encoder, `km271.h` and `km271WriteQueue.h`. Only Arduino
 clock/UART, critical sections, hardware configuration and message delivery are
 stubbed. The production helpers and 35 parameter senders are compiled too,
-using the real DE/EN dictionaries. The value decoder is replaced except for
+using the real DE/EN dictionaries. The clock test checks both weekday labels
+and the numeric weekday sent to the controller. The value decoder is replaced except for
 the actual received WW/clock and additional HK config cases and timer-register dispatch. Test sources and the executable are
 generated in a temporary directory.
 
@@ -185,7 +186,7 @@ Browser rendering and controller adoption require separate practical checks.
 Timer logger presentation (`python3 -B -m unittest discover -s tests -p 'test_timer_logging.py'`)
 compiles the actual CONFIG message route and ring-buffer append code. It checks
 all fourteen blocks of both circuits in DE/EN, three maximum-width OFF points,
-empty slots, the complete timestamp within `MAX_LOG_ENTRY`, identical compact
+empty slots, the 74-byte message budget, identical compact
 Telnet output and unchanged MQTT topics/payloads. Other config logs keep their
 existing format. No buffer enlargement, broker or device is involved.
 
@@ -197,7 +198,9 @@ retained rows in both buffers, incremental bounded batches, independent cursors,
 overwrite recovery, clearing, 31-bit revision wrap and switching between system
 and KM271 logs with equal sequence numbers. It also checks interleaved system log
 fragments, blank lines, preserved message parentheses and independent clearing of
-the two buffers. Critical sections are stubbed; ESP
+the two buffers. It checks compact timestamps across New Year in UTC, the
+placeholder for an unset clock and Telnet reads of a full ring.
+Critical sections are stubbed. ESP
 task scheduling, real WebSocket queues and on-device scroll behavior require
 separate device tests. Run it through unittest discovery or with
 `python3 -B -m unittest discover -s tests -p test_logger_buffer.py`.
@@ -205,8 +208,17 @@ The same command runs `diagnostics.test.cjs` with Node.js 18+. Two simulated
 browser sessions exercise independent requests, sorting, clearing, delayed
 replies and pausing reads while crash diagnostics are visible. The buffer
 test also checks that pausing the system log discards partial lines and leaves
-KM271 recording active. The timer logging test covers alarm and information
-routing to the KM271 buffer and Telnet. These tests use no live ESP or browser.
+KM271 recording active. The timer logging test checks legacy mode migration,
+pausing and switching between decoded and raw data, continuation lines, and
+independent MQTT and Pushover delivery for all four language combinations. Repeated raw frames are tested across
+pauses, clears, direction changes, multi-line messages and ring wrap. Browser
+tests check timestamp formatting, units for German and English readings and
+setpoints, and in-place updates with both sort orders. The serial replay checks RX/TX bytes,
+DLE escaping and checksum error marking. The diagnostics test runs the translation
+generator with `python3` directly, so it also works before the first firmware build.
+It switches the WebUI language on mixed German and English entries and checks
+timer text, field-specific choices and units without an extra log request.
+These tests use no live ESP or browser.
 
 `python3 -B tests/test_wifi_reconnect.py` compiles the WLAN event and retry logic
 with a C++17 compiler and simulated network and timer state. It checks Info logs

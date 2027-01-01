@@ -7,7 +7,7 @@ void setupAlarmInput(bool pinInUse);
 void cyclicAlarmInput();
 void publishAlarmInput();
 AlarmState alarmInputState();
-const char *alarmInputName();
+const char *alarmInputName(uint8_t language);
 const char *alarmInputSince();
 int alarmInputPin();
 bool alarmInputActiveLow();

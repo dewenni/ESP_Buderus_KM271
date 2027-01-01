@@ -21,13 +21,10 @@ enum e_MsgFltTyp {
   MSG_FILTER_INFO = 1,  // alarm + info messages
 };
 
+// Keep the stored values mode. Never reuse an obsolete backup ID for raw capture.
 enum e_LogFltTyp {
-  LOG_FILTER_ALARM = 0,   // only alarms
-  LOG_FILTER_INFO = 1,    // alarm + info messages
-  LOG_FILTER_VALUES = 2,  // logamatic values
-  LOG_FILTER_UNKNOWN = 3, // only unknown messages
-  LOG_FILTER_DEBUG = 4,   // filtered debug messages
-  LOG_FILTER_SYSTEM = 5,  // filtered debug messages
+  LOG_FILTER_VALUES = 2,
+  LOG_FILTER_RAW = 6,
 };
 
 struct s_cfg_alarm {
@@ -130,16 +127,11 @@ struct s_cfg_service {
   char password[64] = {};
 };
 
-struct s_cfg_debug {
-  bool enable = true;
-  char filter[33];
-};
-
 struct s_cfg_log {
-  bool enable = true; // KM271 recording (legacy backup key)
+  bool enable = false; // KM271 recording (legacy backup key)
   bool system = true;
   uint8_t km_order = 1;
-  int filter = LOG_FILTER_ALARM;
+  int filter = LOG_FILTER_VALUES;
   int order = 1;
   int level = 3;
 };
@@ -189,7 +181,6 @@ struct s_config {
   s_cfg_km271 km271;
   s_cfg_auth auth;
   s_cfg_service service;
-  s_cfg_debug debug;
   s_cfg_sensor sensor;
   s_cfg_pushover pushover;
   s_cfg_log log;
@@ -205,6 +196,7 @@ const char *deviceUsername();
 const char *servicePassword();
 bool serviceAccessEnabled();
 
+void setKmLogMode(e_LogFltTyp mode);
 void configSetup();
 void configCyclic();
 void configSaveToFile();

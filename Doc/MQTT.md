@@ -32,9 +32,9 @@ Enable MQTT under **Settings → Integrations → MQTT** and configure broker, p
 | `<base>/sysinfo` | JSON: `uptime`, `restart_reason`, `heap`, `flash` | no |
 | `<base>/info` | JSON: `burner`, `pump`, `ww_temp`, `boiler_temp` | no |
 | `<base>/message` | Command feedback and operational messages | no |
-| `<base>/debug` | JSON: `logmode`, `rx_age_s`, `send_cmd_busy`, `sw_version`, `date-time` | no |
-| `<base>/debug_message` | Filtered diagnostic telegrams and write diagnostics | no |
-| `<base>/undefined_message` | Unknown telegrams | no |
+| `<base>/debug` | Link status (JSON) · `logmode`, `rx_age_s`, `send_cmd_busy`, `sw_version`, `date-time` | no |
+
+Feedback on `<base>/message` follows the MQTT language, including messages previously sent in English or in the WebUI language. On upgrade, check automations that match exact wording. Topic names, commands and status values stay the same if you keep the MQTT language setting. The WebUI language controls the display of Logamatic values and the wording of Pushover notifications.
 
 `status` and `status/<name>` are different topics. Numbers use a decimal point. Configuration payloads can contain text such as `21.5 °C`, while temperature status values have no unit suffix. Units in the following status tables explain the number and are not part of its payload.
 
@@ -371,9 +371,6 @@ The table lists the suffix **after `<base>/`** and numeric payloads. Use a decim
 | `setvalue/setdatetime` | Empty; send the current ESP time to the Logamatic |
 | `setvalue/oilcounter` | Non-negative integer, e.g. `12345` for 123.45 L; replaces the counter value |
 | `cmd/restart` | Empty; restart the ESP |
-| `cmd/debug` | `0` / `1` for debug recording off/on |
-| `cmd/setdebugflt` | 11 hex values separated by `_`, with `XX` as a wildcard, e.g. `08_15_XX_XX_XX_XX_XX_XX_XX_XX_XX` |
-| `cmd/getdebugflt` | Empty; request the current filter |
 | `cmd/simdata` | Empty; send simulation data, only when simulation is enabled |
 | `cmd/service` | Expert function: 8 hex values separated by `_` as a raw command; requires verified protocol knowledge |
 

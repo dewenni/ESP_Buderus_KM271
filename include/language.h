@@ -42,9 +42,6 @@ namespace MQTT_CMD {
 inline constexpr const char *RESTART[MAX_LANG] = {"/cmd/restart", "/cmd/restart"};
 inline constexpr const char *SERVICE[MAX_LANG] = {"/cmd/service", "/cmd/service"};
 inline constexpr const char *SIMDATA[MAX_LANG] = {"/cmd/simdata", "/cmd/simdata"};
-inline constexpr const char *DEBUG[MAX_LANG] = {"/cmd/debug", "/cmd/debug"};
-inline constexpr const char *SET_DEBUG_FLT[MAX_LANG] = {"/cmd/setdebugflt", "/cmd/setdebugflt"};
-inline constexpr const char *GET_DEBUG_FLT[MAX_LANG] = {"/cmd/getdebugflt", "/cmd/getdebugflt"};
 inline constexpr const char *DATETIME[MAX_LANG] = {"/setvalue/setdatetime", "/setvalue/setdatetime"};
 inline constexpr const char *OILCNT[MAX_LANG] = {"/setvalue/oilcounter", "/setvalue/oilcounter"};
 }; // namespace MQTT_CMD
@@ -340,9 +337,8 @@ inline constexpr const char *HC_PROGRAM[MAX_LANG][9] = {{"Eigen", "Familie", "Fr
                                                  {"custom", "family", "early", "late", "AM", "PM", "noon", "single", "senior"}};
 inline constexpr const char *BURNER_STATE[MAX_LANG][5] = {{"Kessel AUS", "EIN (Stufe 1)", "-", "-", "EIN (Stufe 2)"},
                                                    {"Burner OFF", "ON (Stage 1)", "-", "-", "ON (Stage 2)"}};
-inline constexpr const char *LOG_FILTER[MAX_LANG][6] = {
-    {"Modus: Alarm", "Modus: Alarm + Info", "Modus: Logamatic Werte", "Modus: unbekannte Datagramme", "Modus: debug Datagramme", "Modus: SystemLog"},
-    {"Mode: Alarm", "Mode: Alarm + Info", "Mode: Logamatic values", "Mode: unknown datagramms", "Mode: debug datagramms", "Mode: SystemLog"}};
+inline constexpr const char *LOG_VALUES[MAX_LANG] = {"Logamatic-Werte", "Logamatic values"};
+inline constexpr const char *LOG_RAW[MAX_LANG] = {"Rohwerte", "Raw data"};
 }; // namespace KM_CFG_ARRAY
 
 // ======================================================================================

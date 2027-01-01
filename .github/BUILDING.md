@@ -9,6 +9,12 @@ Both workflows use Python 3.13 and the PlatformIO version pinned in
 `requirements-build.txt`. PlatformIO downloads are cached; project build outputs
 are not reused between workflow runs.
 
+Before EspWebUI bundles the scripts, PlatformIO runs
+`scripts/generate_log_translations.py` to generate `web/js/km271_log.generated.js`
+from the DE/EN tables in `include/language.h`. The generated file is ignored.
+Update the header for label changes and the field mapping in the script when
+adding a configuration field with translated choices.
+
 ## Demo WebUI
 
 `publish_pages.yml` builds the project on pushes to `main`, adds the demo

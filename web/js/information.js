@@ -75,7 +75,7 @@ function updateUIcallbackSelect(id, value) {
   if (id === 'cfg_logger_level') {
     get(id).value = get('cfg_logger_system').value === 'false' ? '0' : String(value || 4);
   }
-  if (id === 'cfg_logger_filter' && (value === 5 || get('cfg_logger_enable').value === 'false')) {
+  if (id === 'cfg_logger_filter' && (!get(id).value || get('cfg_logger_enable').value === 'false')) {
     get(id).value = '-1';
   }
 }
@@ -89,12 +89,82 @@ function initDiagnostics() {
   const scroller = page.closest('.home-section');
   const orders = [get('cfg_logger_order'), get('cfg_logger_km_order')];
   let source = 0, cursor = null, sequence = 0, pending, retry, dirty, order;
-  let demoLogs = [[], []];
+  let demoLogs = [[], [], []], demoMode = 1;
   const visible = () => page.classList.contains('active') && !document.hidden;
   function cancel() {
     clearTimeout(retry);
     pending = null;
     dirty = false;
+  }
+
+  const fieldPattern = /^(Status|Config): ([^=]+?) *= *(.*)$/s;
+  let language = document.documentElement.lang === 'en' ? 1 : 0;
+  function translated(pairs, text) {
+    const pair = pairs.find(([de, en]) => text === de || text === en);
+    return pair ? pair[language] : text;
+  }
+
+  // The buffer can contain both languages after a settings change. Look up
+  // each original key separately, including the field-specific meaning of "off".
+  function valueLine(row, time, [, kind, originalKey, originalValue]) {
+    const pair = km271LogText[kind].find(([de, en]) => originalKey === de || originalKey === en);
+    const key = pair ? pair[language] : originalKey;
+    const timer = kind === 'Config' && /^(?:HK|hc)[12]_T\d\d$/.test(key);
+    let value = originalValue;
+    if (timer) value = value.replace(/[a-z]+/gi, word => translated(km271LogText.timer, word));
+    else if (pair?.[2]) value = translated(km271LogText.values[pair[2]], value);
+    else if (pair && kind === 'Config') value = value.replace(/\S+$/, unit => translated(km271LogText.units, unit));
+    const area = document.createElement('span'), name = document.createElement('span');
+    const result = document.createElement('strong');
+    const group = kind === 'Status' && /^(HK[12]|hc[12]|WW|ww|Kessel|boiler|Brenner|burner|Solar|solar)_(.+)$/.exec(key);
+    area.textContent = group ? group[1] : kind === 'Config' ? user_translations.km_log_config[language ? 'en' : 'de'] : kind;
+    name.textContent = (group ? group[2] : key).replace(/_/g, ' ');
+    row.className = 'log-value';
+    if (timer) {
+      // Keep each switching point together and preserve the original text on copy.
+      row.classList.add('log-timer');
+      value.split('|').forEach((point, index) => {
+        if (index) result.append('|', document.createElement('wbr'));
+        result.append(point);
+      });
+    } else {
+      result.textContent = value;
+    }
+    if (kind === 'Status' && /^-?\d+(?:[.,]\d+)?$/.test(value)) {
+      if (/^(?:HK[12]_(?:Pumpe|Mischerstellung)|hc[12]_(?:pump|mixer))$/.test(key)) result.textContent += ' %';
+      else if (/(?:temperatur|_temp)(?:_gedaempft|_damped)?$|_setpoint$|^solar_(?:Warmwasser|Kollektor|ww|collector)$/i.test(key))
+        result.textContent += ' °C';
+    }
+    row.replaceChildren(time, '\t', area, '\t', name, '\t', result);
+  }
+
+  function logLine(entry, row) {
+    const match = /^(\d\d\.\d\d \d\d:\d\d:\d\d|--\.-- --:--:--)  (.*)$/s.exec(entry);
+    if (!match) return createLogLine(entry);
+    const [, stamp, message] = match;
+    // EspWebUI's severity parser expects a bracket before the level.
+    if (!row) row = source ? document.createElement('div') : createLogLine('[' + stamp + ']  ' + message);
+    const time = row.querySelector('time') || document.createElement('time');
+    time.textContent = stamp;
+    const field = source && fieldPattern.exec(message);
+    if (field) {
+      row.title = message; // Original MQTT spelling for inspection and language changes.
+      valueLine(row, time, field);
+      return row;
+    }
+    const count = source && / (× \d+)$/.exec(message);
+    if (!count) {
+      row.replaceChildren(time, '  ' + message);
+      return row;
+    }
+    if (!row.classList.contains('log-counted')) {
+      const body = document.createElement('span');
+      body.append(time, '  ' + message.slice(0, count.index + 1));
+      row.classList.add('log-counted');
+      row.replaceChildren(body, document.createElement('strong'));
+    }
+    row.lastElementChild.textContent = count[1];
+    return row;
   }
 
   // EspWebUI 0.0.17's single-source reader cannot include the selected source.
@@ -103,7 +173,7 @@ function initDiagnostics() {
     if (!visible() || log.hidden) return;
     if (full) { cancel(); cursor = null; order = undefined; }
     if (isGitHubPages()) {
-      const rows = demoLogs[source].map(createLogLine);
+      const rows = demoLogs[source ? demoMode : 0].map(entry => logLine(entry));
       output.replaceChildren(...(orders[source].value === '1' ? rows.reverse() : rows));
       empty.hidden = rows.length > 0;
       return;
@@ -138,6 +208,14 @@ function initDiagnostics() {
     });
   }
   new MutationObserver(show).observe(page, { attributes: true, attributeFilter: ['class'] });
+  new MutationObserver(() => {
+    const next = document.documentElement.lang === 'en' ? 1 : 0;
+    if (next === language) return;
+    language = next;
+    for (const row of output.querySelectorAll('.log-value')) {
+      valueLine(row, row.querySelector('time'), fieldPattern.exec(row.title));
+    }
+  }).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
   document.addEventListener('visibilitychange', show);
   window.addEventListener('pagehide', cancel);
   window.addEventListener('pageshow', show);
@@ -145,11 +223,16 @@ function initDiagnostics() {
   window.addEventListener('webui:disconnected', cancel);
   get('p10_log_refresh_btn').addEventListener('click', () => read(true));
   get('p10_log_clr_btn').addEventListener('click', () => {
-    if (isGitHubPages()) { demoLogs[source] = []; read(true); }
+    if (isGitHubPages()) { demoLogs[source ? demoMode : 0] = []; read(true); }
     else sendData('p10_log_clr_btn', String(source));
   });
   if (isGitHubPages()) {
     window.addEventListener('demo-logs', ({ detail }) => { demoLogs = detail; read(true); });
+    get('cfg_logger_filter').addEventListener('change', event => {
+      if (event.target.value === '-1') return;
+      demoMode = event.target.value === '6' ? 2 : 1;
+      read(true);
+    });
     for (const select of orders) select.addEventListener('change', () => read(true));
   }
   window.addEventListener('webui:message', ({ detail: data }) => {
@@ -158,7 +241,8 @@ function initDiagnostics() {
       orders[changed].value = data.order;
       if (source !== changed) return;
       const changedOrder = order !== undefined && order !== data.order;
-      if (changedOrder || cursor !== data.revision) read(changedOrder);
+      // KM271 notifications also signal counter changes at the same row cursor.
+      if (changedOrder || source === 1 || cursor !== data.revision) read(changedOrder);
       return;
     }
     if (data.type !== 'loggerEntries' || data.source !== source || data.request !== pending ||
@@ -174,8 +258,14 @@ function initDiagnostics() {
     const anchor = !data.reset && !follow && Array.from(output.children).find(row => row.getBoundingClientRect().bottom > top);
     const before = anchor && anchor.getBoundingClientRect().top;
     if (data.reset) output.replaceChildren();
-    for (const entry of data.entries) {
-      const row = createLogLine(entry);
+    const replace = data.replace || 0;
+    for (let i = 0; i < replace; ++i) {
+      const row = output.children[descending ? replace - 1 - i : output.children.length - replace + i];
+      if (!row) { read(true); return; }
+      if (row.textContent !== data.entries[i]) logLine(data.entries[i], row);
+    }
+    for (let i = replace; i < data.entries.length; ++i) {
+      const row = logLine(data.entries[i]);
       if (descending) output.prepend(row);
       else output.appendChild(row);
     }
@@ -184,7 +274,7 @@ function initDiagnostics() {
     }
     empty.hidden = output.childElementCount > 0;
     if (anchor?.isConnected) scroller.scrollTop += anchor.getBoundingClientRect().top - before;
-    else if (!data.reset && !descending && follow) output.lastElementChild?.scrollIntoView({ block: 'nearest' });
+    else if (!data.reset && !descending && follow && data.entries.length > replace) output.lastElementChild?.scrollIntoView({ block: 'nearest' });
     cursor = data.cursor;
     order = data.order;
     if (again || data.more) read();

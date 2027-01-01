@@ -37,9 +37,11 @@ void mqttCustomCyclic() {
   // send bootup messages after restart and established mqtt connection
   if (!bootUpMsgDone && mqttIsConnected()) {
     bootUpMsgDone = true;
-    char tempMessage[128];
-    snprintf(tempMessage, sizeof(tempMessage), "%s\n(%s)", KM_INFO_MSG::RESTARTED[config.lang], EspSysUtil::RestartReason::get());
-    km271Msg(KM_TYP_MESSAGE, tempMessage, "");
+    char tempMessageDe[128], tempMessageEn[128];
+    const char *reason = EspSysUtil::RestartReason::get();
+    snprintf(tempMessageDe, sizeof(tempMessageDe), "%s\n(%s)", KM_INFO_MSG::RESTARTED[0], reason);
+    snprintf(tempMessageEn, sizeof(tempMessageEn), "%s\n(%s)", KM_INFO_MSG::RESTARTED[1], reason);
+    km271Feedback(tempMessageDe, tempMessageEn);
 
     // send initial mqtt discovery messages after restart
     if (config.mqtt.ha_enable) {
@@ -158,14 +160,14 @@ static bool processMqttConfigCommand(const char *topic, const char *payload) {
     errno = 0;
     const float number = strtof(payload, &end);
     if (end == payload || *end != '\0' || errno == ERANGE || !std::isfinite(number)) {
-      km271Msg(KM_TYP_MESSAGE, "invalid configuration value", "");
+      km271Feedback("Ungültiger Konfigurationswert", "invalid configuration value");
     } else if (entry.fractional) {
       km271sendCmdFlt(entry.command, number);
     } else if (static_cast<double>(number) >= INT_MIN && static_cast<double>(number) <= INT_MAX &&
                number == static_cast<int>(number)) {
       km271sendCmd(entry.command, static_cast<int>(number));
     } else {
-      km271Msg(KM_TYP_MESSAGE, "invalid configuration value", "");
+      km271Feedback("Ungültiger Konfigurationswert", "invalid configuration value");
     }
     return true; // Matched topic; malformed payloads must not reach another handler.
   }
@@ -184,7 +186,7 @@ void processMqttMessage(const s_MqttMessage &message) {
 
   // restart ESP command
   if (strcasecmp(msgCpy.topic, addTopic(MQTT_CMD::RESTART[config.mqtt.lang])) == 0) {
-    km271Msg(KM_TYP_MESSAGE, "restart requested!", "");
+    km271Feedback("Neustart angefordert!", "restart requested!");
     EspSysUtil::RestartReason::saveLocal("mqtt command");
     yield();
     delay(1000);
@@ -194,10 +196,10 @@ void processMqttMessage(const s_MqttMessage &message) {
   // send sim data
   else if (strcasecmp(msgCpy.topic, addTopic(MQTT_CMD::SIMDATA[config.mqtt.lang])) == 0) {
     if (config.sim.enable) {
-      km271Msg(KM_TYP_MESSAGE, "start sending sim data", "");
+      km271Feedback("Starte das Senden der Simulationsdaten", "start sending sim data");
       startSimData();
     } else {
-      km271Msg(KM_TYP_MESSAGE, "simulation mode not active", "");
+      km271Feedback("Simulationsmodus ist nicht aktiv", "simulation mode not active");
     }
   }
   // Service command
@@ -213,7 +215,7 @@ void processMqttMessage(const s_MqttMessage &message) {
         size_t tokenLen = strlen(token);
         if (tokenLen != 2 || !isxdigit(token[0]) || !isxdigit(token[1])) {
           // Reject the malformed service command without sending it.
-          km271Msg(KM_TYP_MESSAGE, "invalid hex parameter", "");
+          km271Feedback("Ungültiger Hex-Parameter", "invalid hex parameter");
           validHex = false;
           break;
         }
@@ -227,42 +229,16 @@ void processMqttMessage(const s_MqttMessage &message) {
       } else if (i == 8) {
         // everything seems to be valid - call service function
         if (km271sendServiceCmd(hexArray)) {
-          km271Msg(KM_TYP_MESSAGE, "service message accepted", "");
+          km271Feedback("Service-Nachricht angenommen", "service message accepted");
         } // Rejections (including full queue/disconnect) are reported by the driver.
       } else {
         // not enough hex values found
-        km271Msg(KM_TYP_MESSAGE, "not enough hex parameter", "");
+        km271Feedback("Nicht genügend Hex-Parameter", "not enough hex parameter");
       }
     } else {
       // invalid parameter length
-      km271Msg(KM_TYP_MESSAGE, "invalid parameter size", "");
+      km271Feedback("Ungültige Parameterlänge", "invalid parameter size");
     }
-  }
-  // enable / disable debug
-  else if (strcasecmp(msgCpy.topic, addTopic(MQTT_CMD::DEBUG[config.mqtt.lang])) == 0) {
-    const long intVal = msgCpy.len > 0 ? strtol(msgCpy.payload, nullptr, 10) : 0;
-    if (intVal == 1) {
-      config.debug.enable = true;
-      configSaveToFile();
-      km271Msg(KM_TYP_MESSAGE, "debug enabled", "");
-    } else if (intVal == 0) {
-      config.debug.enable = false;
-      configSaveToFile();
-      km271Msg(KM_TYP_MESSAGE, "debug disabled", "");
-    }
-  }
-  // set debug filter
-  else if (strcasecmp(msgCpy.topic, addTopic(MQTT_CMD::SET_DEBUG_FLT[config.mqtt.lang])) == 0) {
-    char errMsg[256];
-    if (setDebugFilter(msgCpy.payload, strlen(msgCpy.payload), errMsg, sizeof(errMsg))) {
-      km271Msg(KM_TYP_MESSAGE, "filter accepted", "");
-    } else {
-      km271Msg(KM_TYP_MESSAGE, errMsg, "");
-    }
-  }
-  // get debug filter
-  else if (strcasecmp(msgCpy.topic, addTopic(MQTT_CMD::GET_DEBUG_FLT[config.mqtt.lang])) == 0) {
-    km271Msg(KM_TYP_MESSAGE, config.debug.filter, "");
   }
   // set date and time
   else if (strcasecmp(msgCpy.topic, addTopic(MQTT_CMD::DATETIME[config.mqtt.lang])) == 0) {
@@ -280,7 +256,7 @@ void processMqttMessage(const s_MqttMessage &message) {
   // homeassistant/status
   else if (config.mqtt.ha_enable && strcmp(msgCpy.topic, haStatusTopic) == 0) {
     if (config.mqtt.ha_enable && strcmp(msgCpy.payload, "online") == 0) {
-      km271Msg(KM_TYP_MESSAGE, "send discovery configuration", "");
+      km271Feedback("Discovery-Konfiguration wird gesendet", "send discovery configuration");
       km271sendRequest = true;
     }
   }

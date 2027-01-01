@@ -63,7 +63,6 @@
 .log-toolbar :is(select, button) { min-height: 44px; }
 .information-page .km271-diagnostics { margin-bottom: 1rem; }
 .km271-diagnostics dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr)); gap: 0.75rem; margin: 0; }
-#p10_log_view:not(:has(#cfg_logger_filter option[value="4"]:checked)) #km_debug_hint { display: none; }
 #p10_log_empty { margin: 0; }
 .km271-diagnostics dt { font-size: 0.85rem; color: var(--ui-muted); }
 .km271-diagnostics dd { margin: 0; font-weight: 500; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
@@ -74,8 +73,66 @@
 .information-page .is-connected[data-info-state]::before { background: var(--ui-connected); }
 .information-page .is-disconnected[data-info-state]::before { background: var(--pico-del-color); }
 .information-page [data-info-state="connection"] { color: var(--ui-text); }
-#p10_log_output { font: max(12px, 0.85rem)/1.7 ui-monospace, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
+#p10_log_output {
+  --log-time: light-dark(#476b87, #8fb2ce);
+  font: max(12px, 0.85rem)/1.7 ui-monospace, monospace;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
 #p10_log_output > div { padding: 0.35rem 0; border-bottom: 1px solid var(--ui-border); }
+#p10_log_output time {
+  color: var(--log-time);
+  font: max(12px, 0.85rem)/1.7 ui-monospace, monospace;
+  white-space: nowrap;
+}
+#p10_log_output:lang(en) {
+  --log-label-width: 17rem;
+  --log-label-gap: 1.25rem;
+}
+/* Zero-width tabs keep copied values on one line with distinct columns. */
+#p10_log_output .log-value {
+  --stamp: max(9.5rem, 120px);
+  --area: 5.4rem;
+  --details: calc(100% - var(--stamp) - var(--area));
+  --label: min(var(--log-label-width, 16rem), var(--details) * 0.55);
+  font: 0/1.5rem var(--pico-font-family);
+  padding-block: 0.55rem;
+}
+#p10_log_output .log-value > * { display: inline-block; vertical-align: top; }
+#p10_log_output .log-value time { width: var(--stamp); }
+#p10_log_output .log-value span:first-of-type { width: var(--area); color: var(--ui-muted); font-size: 0.91rem; }
+#p10_log_output .log-value span:last-of-type { width: var(--label); padding-right: var(--log-label-gap, 0.6rem); font-size: 0.96rem; }
+#p10_log_output .log-value strong {
+  width: calc(var(--details) - var(--label));
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--ui-accent);
+  font-variant-numeric: tabular-nums;
+  text-align: left;
+}
+#p10_log_output .log-timer strong { font-size: 0.9rem; }
+@container (max-width: 580px) {
+  #p10_log_output .log-value {
+    --area: calc(100% - var(--stamp));
+    --details: 100%;
+    --log-label-gap: 0.6rem;
+    --label: calc(100% - max(6rem, 26%));
+  }
+  #p10_log_output .log-timer { --label: 5.25rem; }
+  #p10_log_output .log-value strong { text-align: right; }
+}
+#p10_log_output .log-counted {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 0.8rem;
+}
+#p10_log_output .log-counted strong {
+  color: light-dark(var(--ui-text), #fff);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
 #p10_log_output .log-warning { color: var(--ui-accent); }
 #p10_log_output .log-error { color: var(--pico-del-color); }
 #p10_log_output .log-debug { color: var(--ui-muted); }

@@ -32,9 +32,9 @@ MQTT unter **Einstellungen → Integrationen → MQTT** aktivieren und Broker, P
 | `<basis>/sysinfo` | JSON: `uptime`, `restart_reason`, `heap`, `flash` | nein |
 | `<basis>/info` | JSON: `burner`, `pump`, `ww_temp`, `boiler_temp` | nein |
 | `<basis>/message` | Befehlsrückmeldungen und Betriebsmeldungen | nein |
-| `<basis>/debug` | JSON: `logmode`, `rx_age_s`, `send_cmd_busy`, `sw_version`, `date-time` | nein |
-| `<basis>/debug_message` | Gefilterte Diagnosetelegramme und Schreibdiagnose | nein |
-| `<basis>/undefined_message` | Unbekannte Telegramme | nein |
+| `<basis>/debug` | Verbindungsstatus (JSON) · `logmode`, `rx_age_s`, `send_cmd_busy`, `sw_version`, `date-time` | nein |
+
+Rückmeldungen unter `<basis>/message` folgen der MQTT-Sprache. Das gilt auch für Meldungen, die bisher immer auf Englisch oder in der WebUI-Sprache erschienen. Prüfe beim Update Automationen, die den genauen Wortlaut vergleichen. Bei gleicher MQTT-Sprache bleiben die Topic-Namen, Befehle und Statuswerte erhalten. Die WebUI-Sprache bestimmt die Anzeige der Logamatic-Werte und die Pushover-Texte.
 
 `status` und `status/<name>` sind verschiedene Topics. Zahlen verwenden einen Dezimalpunkt. Konfigurationswerte können beispielsweise `21.5 °C` enthalten, während Temperatur-Statuswerte ohne Einheit erscheinen. Einheiten in den folgenden Statustabellen erklären die Zahl und sind nicht Teil ihres Payloads.
 
@@ -371,9 +371,6 @@ Die Tabelle enthält den Suffix **hinter `<basis>/`** und numerische Payloads. T
 | `setvalue/setdatetime` | Leer; aktuelle ESP-Zeit an die Logamatic übertragen |
 | `setvalue/oilcounter` | Nicht negative Ganzzahl, z. B. `12345` für 123,45 L; ersetzt den Zählerstand |
 | `cmd/restart` | Leer; ESP neu starten |
-| `cmd/debug` | `0` / `1` für Debug-Aufzeichnung aus/ein |
-| `cmd/setdebugflt` | 11 durch `_` getrennte Hex-Werte, `XX` als Platzhalter, z. B. `08_15_XX_XX_XX_XX_XX_XX_XX_XX_XX` |
-| `cmd/getdebugflt` | Leer; aktuellen Filter abfragen |
 | `cmd/simdata` | Leer; Simulationsdaten senden, nur bei aktivierter Simulation |
 | `cmd/service` | Expertenfunktion: 8 durch `_` getrennte Hex-Werte als Rohbefehl; nur mit gesichertem Protokollwissen verwenden |
 

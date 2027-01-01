@@ -12,12 +12,13 @@
 #include <km271WriteQueue.h>
 #include <language.h>
 #include <message.h>
+#include <type_traits>
 
 /* P R O T O T Y P E S ********************************************************/
 void sendTxBlock(uint8_t *data, int len);
 static void applyAcknowledgedConfig(const uint8_t data[8]);
 static void updateTimerBlock(uint8_t circuit, uint8_t block, const uint8_t *bytes);
-void handleRxBlock(uint8_t *data, int len, uint8_t bcc);
+void handleRxBlock(uint8_t *data, int len);
 void parseInfo(const uint8_t *data, int len);
 float decode05cTemp(uint8_t data);
 int8_t decodeNegValue(uint8_t data);
@@ -25,7 +26,6 @@ void decodeTimer(char *timerInfo, unsigned int size, uint8_t dateOnOff, uint8_t 
 bool decodeErrorMsg(char *errorMsg, unsigned int size, const uint8_t *data, uint8_t language);
 uint8_t getErrorTextIndex(uint8_t errorNr);
 uint8_t limit(uint8_t lower, uint8_t value, uint8_t upper);
-int compareHexValues(const char *filter, const uint8_t data[]);
 KmSerialStats kmSerialStats = {0, 0, 0, false};
 
 /* V A R I A B L E S ********************************************************/
@@ -65,7 +65,6 @@ static size_t requestAcknowledged = 0;
 static uint32_t handshakeStarted = 0;
 static constexpr uint32_t KM271_ACK_TIMEOUT = 2000;
 static constexpr uint8_t KM271_WRITE_RETRIES = 2;
-static char kmTmpMsg[256];
 static bool kmInitDone = false;
 // Bits 0..11: six temperature pairs; bits 12/13: burner / HC1 WW priority.
 static uint32_t chartValuesReceived = 0;
@@ -117,8 +116,24 @@ const char *km271WriteTimers(uint8_t circuit, uint32_t session, uint32_t revisio
   }
   snapshot.request = request;
   snapshot.state = count ? KmTimerWriteState::Pending : KmTimerWriteState::Saved;
-  km271Msg(KM_TYP_MESSAGE, circuit == 0 ? "Befehl: HK1_Schaltzeiten" : "Befehl: HK2_Schaltzeiten", "");
+  km271Feedback(circuit == 0 ? "Befehl: HK1_Schaltzeiten" : "Befehl: HK2_Schaltzeiten",
+                circuit == 0 ? "command: hc1_timers" : "command: hc2_timers");
   return nullptr;
+}
+
+// Keep the wire payload unchanged. Format feedback for each recipient only
+// after the queue has accepted the command or validation has failed.
+template <typename Number>
+static void commandFeedback(const char *const topic[], Number number, bool valid) {
+  char text[MAX_LANG][128];
+  for (int lang = 0; lang < MAX_LANG; ++lang) {
+    const char *label = valid ? KM_INFO_MSG::VALUE[lang] : KM_INFO_MSG::INVALID[lang];
+    if constexpr (std::is_integral<Number>::value)
+      snprintf(text[lang], sizeof(text[lang]), "%s: %s - %s: %d", KM_INFO_MSG::CMD[lang], topic[lang], label, number);
+    else
+      snprintf(text[lang], sizeof(text[lang]), "%s: %s - %s: %.1f", KM_INFO_MSG::CMD[lang], topic[lang], label, number);
+  }
+  km271Feedback(text[0], text[1]);
 }
 
 bool km271QueueWrite(const uint8_t (*telegrams)[8], size_t count) {
@@ -130,11 +145,11 @@ bool km271QueueWrite(const uint8_t (*telegrams)[8], size_t count) {
   const bool connected = writesAccepted;
   const bool queued = connected && timerWriteCircuit < 0 && writeQueue.enqueue(telegrams, count);
   portEXIT_CRITICAL(&sendBufMux);
-  if (queued) {
-    km271Msg(KM_TYP_DEBUG, "write request queued", "");
-  } else {
-    km271Msg(KM_TYP_MESSAGE, connected ? "write request rejected: invalid request or queue full"
-                                     : "write request rejected: Logamatic not connected", "");
+  if (!queued) {
+    if (connected)
+      km271Feedback("Schreibauftrag abgelehnt: ungültig oder Warteschlange voll", "write request rejected: invalid request or queue full");
+    else
+      km271Feedback("Schreibauftrag abgelehnt: Logamatic nicht verbunden", "write request rejected: Logamatic not connected");
   }
   return queued;
 }
@@ -145,7 +160,7 @@ static bool commitSendBuf(const uint8_t buf[8]) {
 
 // A lost/ambiguous handshake invalidates all pending requests: never replay old
 // writes after reconnect. Keep cached values, but invalidate their live status.
-static void restartKmLogging(const char *reason) {
+static void restartKmLogging(const char *reason, const char *reasonDe) {
   portENTER_CRITICAL(&sendBufMux);
   writesAccepted = false;
   const size_t discarded = writeQueue.size();
@@ -154,13 +169,15 @@ static void restartKmLogging(const char *reason) {
   timerWriteCircuit = -1;
   portEXIT_CRITICAL(&sendBufMux);
   if (reason && (discarded || kmSerialStats.logModeActive)) {
-    char message[192];
     if (discarded) {
-      snprintf(message, sizeof(message), "write aborted: %u pending, %u acknowledged; %s",
+      char de[192], en[192];
+      snprintf(de, sizeof(de), "Schreiben abgebrochen: %u ausstehend, %u bestätigt. %s",
+               static_cast<unsigned>(discarded), static_cast<unsigned>(requestAcknowledged), reasonDe);
+      snprintf(en, sizeof(en), "write aborted: %u pending, %u acknowledged; %s",
                static_cast<unsigned>(discarded), static_cast<unsigned>(requestAcknowledged), reason);
-      km271Msg(KM_TYP_MESSAGE, message, "");
+      km271Feedback(de, en);
     } else {
-      km271Msg(KM_TYP_MESSAGE, reason, "");
+      km271Feedback(reasonDe, reason);
     }
   }
   writeActive = false;
@@ -188,16 +205,19 @@ static void rejectKmWrite() {
     return;
   }
   if (timerWriteCircuit >= 0) {
-    restartKmLogging("timer write rejected; reload complete timer state before retry");
+    restartKmLogging("timer write rejected; reload complete timer state before retry",
+                     "Schaltzeiten abgelehnt. Vor erneutem Versuch alle Schaltzeiten neu laden.");
     return;
   }
   portENTER_CRITICAL(&sendBufMux);
   writeQueue.discardRequest();
   portEXIT_CRITICAL(&sendBufMux);
-  char message[128];
-  snprintf(message, sizeof(message), "write request aborted after NAK retries: %u acknowledged; remaining request discarded",
+  char de[128], en[128];
+  snprintf(de, sizeof(de), "Schreiben nach wiederholtem NAK abgebrochen: %u bestätigt. Restlicher Auftrag verworfen.",
            static_cast<unsigned>(requestAcknowledged));
-  km271Msg(KM_TYP_MESSAGE, message, "");
+  snprintf(en, sizeof(en), "write request aborted after NAK retries: %u acknowledged; remaining request discarded",
+           static_cast<unsigned>(requestAcknowledged));
+  km271Feedback(de, en);
   writeActive = false;
   writeRetries = 0;
   requestAcknowledged = 0;
@@ -215,21 +235,31 @@ void cyclicKM271() {
   static uint8_t enabledCircuits = 0xff;
   const uint8_t enabled = uint8_t(config.km271.use_hc1) | (uint8_t(config.km271.use_hc2) << 1);
   if (enabledCircuits != 0xff && enabled != enabledCircuits)
-    restartKmLogging("heating circuit configuration changed; reload timer state");
+    restartKmLogging("heating circuit configuration changed; reload timer state",
+                     "Heizkreiskonfiguration geändert. Schaltzeiten neu laden.");
   enabledCircuits = enabled;
   const uint32_t now = millis();
   if (static_cast<uint32_t>(now - kmSerialStats.lastRxTime) > KM271_RX_TIMEOUT) {
-    restartKmLogging("no data from Logamatic - serial link considered down");
+    restartKmLogging("no data from Logamatic - serial link considered down",
+                     "Keine Daten von der Logamatic. Serielle Verbindung unterbrochen.");
   } else if ((KmRxBlockState == KM_TSK_LG_READY || KmRxBlockState == KM_TSK_LG_CMD ||
               KmRxBlockState == KM_TSK_WRITE_READY || KmRxBlockState == KM_TSK_WRITE_ACK) &&
              now - handshakeStarted >= KM271_ACK_TIMEOUT) {
-    restartKmLogging("Logamatic handshake timeout; result unknown");
+    restartKmLogging("Logamatic handshake timeout; result unknown",
+                     "Zeitüberschreitung beim Logamatic-Handshake. Ergebnis unbekannt.");
   }
 
   if (Serial2.readBytes(&rxByte, 1)) { // Wait for RX byte, if timeout, just loop and read again
 
     kmSerialStats.RxBytes++;             // increase received bytes
     kmSerialStats.lastRxTime = millis(); // liveness of the serial link
+
+    // Keep an exact copy of the current data telegram before DLE unescaping.
+    // Standalone handshake bytes never reach KM_RX_BCC.
+    static uint8_t wire[2 * KM_RX_BUF_LEN + 3];
+    static uint8_t wireLen = 0;
+    if (kmRxStatus == KM_RX_IDLE) wireLen = 0;
+    if (wireLen < sizeof(wire)) wire[wireLen++] = rxByte;
 
     // Protocol handling
     kmRxBcc ^= rxByte; // Calculate BCC
@@ -239,7 +269,7 @@ void cyclicKM271() {
         kmRxBuf.buf[0] = KM_STX;                         // Store current STX
         kmRxBuf.len = 1;                                 // Set length
         kmRxStatus = KM_RX_IDLE;                         // Sync done, now continue to receive
-        handleRxBlock(kmRxBuf.buf, kmRxBuf.len, rxByte); // Handle RX block
+        handleRxBlock(kmRxBuf.buf, kmRxBuf.len);
       }
       break;
     case KM_RX_IDLE:                                                        // Start of block or command
@@ -247,7 +277,7 @@ void cyclicKM271() {
       kmRxBuf.len = 1;                                                      // Initialise length
       kmRxBcc = rxByte;                                                     // Reset BCC
       if ((rxByte == KM_STX) || (rxByte == KM_DLE) || (rxByte == KM_NAK)) { // Give STX, DLE, NAK directly to caller
-        handleRxBlock(kmRxBuf.buf, kmRxBuf.len, rxByte);                    // Handle RX block
+        handleRxBlock(kmRxBuf.buf, kmRxBuf.len);
       } else {                                                              // Whole block will follow
         kmRxStatus = KM_RX_ON;                                              // More data to follow, start collecting
       }
@@ -284,10 +314,12 @@ void cyclicKM271() {
     case KM_RX_BCC:                                      // Last stage, BCC verification, "received BCC" ^ "calculated BCC" shall be 0
       kmRxStatus = KM_RX_IDLE; // Handler may explicitly request resynchronisation.
       if (!kmRxBcc) {                                    // Block is valid
-        handleRxBlock(kmRxBuf.buf, kmRxBuf.len, rxByte); // Handle RX block, provide BCC for debug logging, too
+        handleRxBlock(kmRxBuf.buf, kmRxBuf.len);
       } else {
         sendTxBlock(KmCNAK, sizeof(KmCNAK)); // Send NAK, ask for re-sending the block
       }
+      // A slow Telnet client must not delay the protocol acknowledgement.
+      logKmFrame(kmRxBcc ? "RX!" : "RX", wire, wireLen);
       break;
     } // end-case
   }   // end-if
@@ -310,10 +342,9 @@ void cyclicKM271() {
  *          which has changed automatically.
  * @param   data: Pointer to the block of data received.
  * @param   len:  Blocksize in number of bytes, without protocol data
- * @param   bcc:  The BCC byte for a regular data block. Only valid for data blocks. Used for debugging only
  * @return  none
  * **************************************************************************************************************/
-void handleRxBlock(uint8_t *data, int len, uint8_t bcc) {
+void handleRxBlock(uint8_t *data, int len) {
   if (len <= 0) return;
   const bool stx = (len == 1 && data[0] == KM_STX);
   const bool dle = (len == 1 && data[0] == KM_DLE);
@@ -333,7 +364,7 @@ void handleRxBlock(uint8_t *data, int len, uint8_t bcc) {
       handshakeStarted = millis();
       KmRxBlockState = KM_TSK_LG_CMD;
     } else {
-      restartKmLogging(nullptr);
+      restartKmLogging(nullptr, nullptr);
     }
     break;
   case KM_TSK_LG_CMD:
@@ -345,7 +376,7 @@ void handleRxBlock(uint8_t *data, int len, uint8_t bcc) {
       writesAccepted = true;
       portEXIT_CRITICAL(&sendBufMux);
     } else {
-      restartKmLogging(nullptr);
+      restartKmLogging(nullptr, nullptr);
     }
     break;
   case KM_TSK_LOGGING:
@@ -377,7 +408,8 @@ void handleRxBlock(uint8_t *data, int len, uint8_t bcc) {
     } else if (nak) {
       rejectKmWrite();
     } else {
-      restartKmLogging("unexpected response to write request");
+      restartKmLogging("unexpected response to write request",
+                     "Unerwartete Antwort auf Schreibauftrag");
     }
     break;
   case KM_TSK_WRITE_ACK:
@@ -392,10 +424,6 @@ void handleRxBlock(uint8_t *data, int len, uint8_t bcc) {
           timerSnapshots[timerWriteCircuit].state = KmTimerWriteState::Saved;
           timerWriteCircuit = -1;
         }
-        char message[96];
-        snprintf(message, sizeof(message), "write request acknowledged: %u telegram(s)",
-                 static_cast<unsigned>(requestAcknowledged));
-        km271Msg(KM_TYP_DEBUG, message, "");
         requestAcknowledged = 0;
       }
       writeActive = false;
@@ -404,7 +432,8 @@ void handleRxBlock(uint8_t *data, int len, uint8_t bcc) {
     } else if (nak) {
       rejectKmWrite();
     } else {
-      restartKmLogging("unexpected write acknowledgement; result unknown");
+      restartKmLogging("unexpected write acknowledgement; result unknown",
+                     "Unerwartete Schreibbestätigung. Ergebnis unbekannt.");
     }
     break;
   }
@@ -461,8 +490,9 @@ void sendTxBlock(uint8_t *data, int len) {
   buf[txLen] = bcc;
   txLen++;
 
-  Serial2.write(buf, txLen); // Send the complete block
-  kmSerialStats.TxBytes += txLen;
+  const size_t sent = Serial2.write(buf, txLen);
+  kmSerialStats.TxBytes += sent;
+  logKmFrame("TX", buf, sent);
 }
 
 // Shared by real receive telegrams and acknowledged local writes. Updating
@@ -781,37 +811,8 @@ static void applyAcknowledgedConfig(const uint8_t data[8]) {
  * @return  none
  * *******************************************************************/
 void parseInfo(const uint8_t *data, int len) {
-
-  char tmpMessage[300] = {'\0'};
-
-  uint kmregister = (data[0] * 256) + data[1];
-
-  // kmRxBuf.buf is a fixed-size, never-cleared buffer - a block shorter
-  // than this floor would have every case below read data[2] (or beyond)
-  // from stale bytes left over by a previous, longer block instead of
-  // from this message, and silently publish that as a fresh, valid
-  // reading. This is a conservative minimum (every case references at
-  // least data[2]), not a full per-register length check - some
-  // registers need more than 3 bytes and could still rarely read a
-  // couple of stale trailing bytes from a corrupt-but-checksum-valid
-  // short block. See docs/firmware-security-review.md #4 in the
-  // logamatic project for the full writeup of this finding.
-  if (len < 3) {
-    snprintf(tmpMessage, sizeof(tmpMessage), "block too short to parse safely: register 0x%04x, len %d", kmregister, len);
-    km271Msg(KM_TYP_DEBUG, tmpMessage, "");
-    return;
-  }
-
-  /********************************************************
-   * publish all incomming messages for debug reasons
-   ********************************************************/
-  if (kmregister != 0x0400 && kmregister != 0x882e && kmregister != 0x882f) {
-    if (config.debug.enable && compareHexValues(config.debug.filter, data)) {
-      snprintf(tmpMessage, sizeof(tmpMessage), "%02x_%02x_%02x_%02x_%02x_%02x_%02x_%02x_%02x_%02x_%02x", data[0], data[1], data[2], data[3], data[4],
-               data[5], data[6], data[7], data[8], data[9], data[10]);
-      km271Msg(KM_TYP_DEBUG, tmpMessage, "");
-    }
-  }
+  if (len < 3) return;
+  const uint kmregister = (data[0] * 256) + data[1];
 
   for (uint8_t circuit = 0; circuit < 2; ++circuit) {
     const uint16_t base = circuit ? 0x0169 : 0x0100;
@@ -819,7 +820,8 @@ void parseInfo(const uint8_t *data, int len) {
     if (len < 8 || !(circuit ? config.km271.use_hc2 : config.km271.use_hc1)) return;
     const uint8_t block = (kmregister - base) / 7 - 1;
     if (timerWriteCircuit >= 0 && memcmp(timerSnapshots[circuit].raw + block * 6, data + 2, 6))
-      restartKmLogging("timer changed externally during write; reload required");
+      restartKmLogging("timer changed externally during write; reload required",
+                     "Schaltzeiten während des Schreibens extern geändert. Bitte neu laden.");
     updateTimerBlock(circuit, block, data + 2);
     return;
   }
@@ -1058,12 +1060,8 @@ void parseInfo(const uint8_t *data, int len) {
       memcpy(alarmTelegrams[0], data, sizeof(alarmTelegrams[0]));
       alarmsReceived |= 1U << 0;
       alarmsCurrent |= 1U << 0;
-      if (decodeErrorMsg(kmAlarmMsg.alarm1, sizeof(kmAlarmMsg.alarm1), data, config.mqtt.lang)) {
-        km271Msg(KM_TYP_ALARM, KM_ERR_TOPIC::ERR_BUFF_1[config.mqtt.lang], kmAlarmMsg.alarm1); // unacknowledged alarm
-      } else {
-        km271Msg(KM_TYP_ALARM_H, KM_ERR_TOPIC::ERR_BUFF_1[config.mqtt.lang],
-                 kmAlarmMsg.alarm1); // acknowledged alarm (History)
-      }
+      const bool active = decodeErrorMsg(kmAlarmMsg.alarm1, sizeof(kmAlarmMsg.alarm1), data, config.mqtt.lang);
+      km271Alarm(0, KM_ERR_TOPIC::ERR_BUFF_1, kmAlarmMsg.alarm1, active);
     }
     break;
 
@@ -1072,12 +1070,8 @@ void parseInfo(const uint8_t *data, int len) {
       memcpy(alarmTelegrams[1], data, sizeof(alarmTelegrams[1]));
       alarmsReceived |= 1U << 1;
       alarmsCurrent |= 1U << 1;
-      if (decodeErrorMsg(kmAlarmMsg.alarm2, sizeof(kmAlarmMsg.alarm2), data, config.mqtt.lang)) {
-        km271Msg(KM_TYP_ALARM, KM_ERR_TOPIC::ERR_BUFF_2[config.mqtt.lang], kmAlarmMsg.alarm2); // unacknowledged alarm
-      } else {
-        km271Msg(KM_TYP_ALARM_H, KM_ERR_TOPIC::ERR_BUFF_2[config.mqtt.lang],
-                 kmAlarmMsg.alarm2); // acknowledged alarm (History)
-      }
+      const bool active = decodeErrorMsg(kmAlarmMsg.alarm2, sizeof(kmAlarmMsg.alarm2), data, config.mqtt.lang);
+      km271Alarm(1, KM_ERR_TOPIC::ERR_BUFF_2, kmAlarmMsg.alarm2, active);
     }
     break;
 
@@ -1086,12 +1080,8 @@ void parseInfo(const uint8_t *data, int len) {
       memcpy(alarmTelegrams[2], data, sizeof(alarmTelegrams[2]));
       alarmsReceived |= 1U << 2;
       alarmsCurrent |= 1U << 2;
-      if (decodeErrorMsg(kmAlarmMsg.alarm3, sizeof(kmAlarmMsg.alarm3), data, config.mqtt.lang)) {
-        km271Msg(KM_TYP_ALARM, KM_ERR_TOPIC::ERR_BUFF_3[config.mqtt.lang], kmAlarmMsg.alarm3); // unacknowledged alarm
-      } else {
-        km271Msg(KM_TYP_ALARM_H, KM_ERR_TOPIC::ERR_BUFF_3[config.mqtt.lang],
-                 kmAlarmMsg.alarm3); // acknowledged alarm (History)
-      }
+      const bool active = decodeErrorMsg(kmAlarmMsg.alarm3, sizeof(kmAlarmMsg.alarm3), data, config.mqtt.lang);
+      km271Alarm(2, KM_ERR_TOPIC::ERR_BUFF_3, kmAlarmMsg.alarm3, active);
     }
     break;
 
@@ -1100,12 +1090,8 @@ void parseInfo(const uint8_t *data, int len) {
       memcpy(alarmTelegrams[3], data, sizeof(alarmTelegrams[3]));
       alarmsReceived |= 1U << 3;
       alarmsCurrent |= 1U << 3;
-      if (decodeErrorMsg(kmAlarmMsg.alarm4, sizeof(kmAlarmMsg.alarm4), data, config.mqtt.lang)) {
-        km271Msg(KM_TYP_ALARM, KM_ERR_TOPIC::ERR_BUFF_4[config.mqtt.lang], kmAlarmMsg.alarm4); // unacknowledged alarm
-      } else {
-        km271Msg(KM_TYP_ALARM_H, KM_ERR_TOPIC::ERR_BUFF_4[config.mqtt.lang],
-                 kmAlarmMsg.alarm4); // acknowledged alarm (History)
-      }
+      const bool active = decodeErrorMsg(kmAlarmMsg.alarm4, sizeof(kmAlarmMsg.alarm4), data, config.mqtt.lang);
+      km271Alarm(3, KM_ERR_TOPIC::ERR_BUFF_4, kmAlarmMsg.alarm4, active);
     }
     break;
 
@@ -1123,8 +1109,7 @@ void parseInfo(const uint8_t *data, int len) {
 
       if (kmInitDone) {
         if (bitRead(kmStatus.HC1_OperatingStates_1, 6) != bitRead(data[2], 6)) {
-          km271Msg(KM_TYP_MESSAGE, bitRead(data[2], 6) ? KM_INFO_MSG::HC1_FROST_MODE_ON[config.lang] : KM_INFO_MSG::HC1_FROST_MODE_OFF[config.lang],
-                   "");
+          km271Feedback(bitRead(data[2], 6) ? KM_INFO_MSG::HC1_FROST_MODE_ON : KM_INFO_MSG::HC1_FROST_MODE_OFF);
         }
       }
 
@@ -1150,7 +1135,7 @@ void parseInfo(const uint8_t *data, int len) {
 
       if (kmInitDone) {
         if (bitRead(kmStatus.HC1_OperatingStates_2, 0) != bitRead(data[2], 0)) {
-          km271Msg(KM_TYP_MESSAGE, bitRead(data[2], 0) ? KM_INFO_MSG::HC1_SUMMER_MODE[config.lang] : KM_INFO_MSG::HC1_WINTER_MODE[config.lang], "");
+          km271Feedback(bitRead(data[2], 0) ? KM_INFO_MSG::HC1_SUMMER_MODE : KM_INFO_MSG::HC1_WINTER_MODE);
         }
       }
 
@@ -1258,8 +1243,7 @@ void parseInfo(const uint8_t *data, int len) {
 
       if (kmInitDone) {
         if (bitRead(kmStatus.HC2_OperatingStates_1, 6) != bitRead(data[2], 6)) {
-          km271Msg(KM_TYP_MESSAGE, bitRead(data[2], 6) ? KM_INFO_MSG::HC2_FROST_MODE_ON[config.lang] : KM_INFO_MSG::HC2_FROST_MODE_OFF[config.lang],
-                   "");
+          km271Feedback(bitRead(data[2], 6) ? KM_INFO_MSG::HC2_FROST_MODE_ON : KM_INFO_MSG::HC2_FROST_MODE_OFF);
         }
       }
 
@@ -1284,7 +1268,7 @@ void parseInfo(const uint8_t *data, int len) {
 
       if (kmInitDone) {
         if (bitRead(kmStatus.HC2_OperatingStates_2, 0) != bitRead(data[2], 0)) {
-          km271Msg(KM_TYP_MESSAGE, bitRead(data[2], 0) ? KM_INFO_MSG::HC2_SUMMER_MODE[config.lang] : KM_INFO_MSG::HC2_WINTER_MODE[config.lang], "");
+          km271Feedback(bitRead(data[2], 0) ? KM_INFO_MSG::HC2_SUMMER_MODE : KM_INFO_MSG::HC2_WINTER_MODE);
         }
       }
 
@@ -1637,11 +1621,7 @@ void parseInfo(const uint8_t *data, int len) {
     km271Msg(KM_TYP_STATUS, KM_STAT_TOPIC::ALARM_80[config.mqtt.lang], EspStrUtil::intToString(bitRead(kmStatus.ERR_Alarmstatus, 7)));
     break;
 
-  // undefined
-  default:
-    snprintf(tmpMessage, sizeof(tmpMessage), "%02x_%02x_%02x_%02x_%02x_%02x_%02x_%02x_%02x_%02x_%02x", data[0], data[1], data[2], data[3], data[4],
-             data[5], data[6], data[7], data[8], data[9], data[10]);
-    km271Msg(KM_TYP_UNDEF_MSG, tmpMessage, "");
+  default: // Unknown registers are still visible in raw mode.
     break;
   }
 }
@@ -1824,6 +1804,20 @@ void sendKM271Debug() {
   km271Msg(KM_TYP_KM_DEBUG, sendInfoJSON, "");
 }
 
+static void dateTimeFeedback(const tm &date, bool showDst) {
+  const char *const *days[] = {MQTT_MSG::SUN, MQTT_MSG::MON, MQTT_MSG::TUE, MQTT_MSG::WED,
+                               MQTT_MSG::THU, MQTT_MSG::FRI, MQTT_MSG::SAT};
+  char text[MAX_LANG][128];
+  for (int lang = 0; lang < MAX_LANG; ++lang) {
+    const char *day = date.tm_wday >= 0 && date.tm_wday < 7 ? days[date.tm_wday][lang] : "";
+    const char *suffix = showDst ? (date.tm_isdst > 0 ? " - DST:1" : " - DST:0") : "";
+    snprintf(text[lang], sizeof(text[lang]), "%s: (%s) %02d.%02d.%d - %02i:%02i:%02i%s",
+             MQTT_MSG::DATETIME_QUEUED[lang], day, date.tm_mday, date.tm_mon + 1, date.tm_year + 1900,
+             date.tm_hour, date.tm_min, date.tm_sec, suffix);
+  }
+  km271Feedback(text[0], text[1]);
+}
+
 /**
  * *******************************************************************
  * @brief   set actual date and time to buderus
@@ -1833,7 +1827,6 @@ void sendKM271Debug() {
 void km271SetDateTimeDTI(tm dti) {
   uint8_t local_buf[8];
 
-  char dateTimeInfo[128] = {'\0'}; // Date and time info String
 
   // Refuse to write an implausible date to the boiler. The Logamatic's
   // day/night heating program is driven by exactly this clock, so a bogus
@@ -1841,7 +1834,8 @@ void km271SetDateTimeDTI(tm dti) {
   // tm from separate date and time messages, so a partially-filled struct
   // (year 1900, month 0, day 0) can reach here.
   if (dti.tm_year < 116 || dti.tm_mon < 0 || dti.tm_mon > 11 || dti.tm_mday < 1 || dti.tm_mday > 31) {
-    km271Msg(KM_TYP_MESSAGE, "date/time not set: implausible date", "");
+    km271Feedback("Datum und Uhrzeit nicht gesetzt: unplausibles Datum",
+                   "date/time not set: implausible date");
     return;
   }
   /* ---------------- INFO ---------------------------------
@@ -1867,35 +1861,7 @@ void km271SetDateTimeDTI(tm dti) {
   local_buf[7] = dti.tm_year;                            // year year < 100 means 19xx / year > 100 means 20xx
   if (!commitSendBuf(local_buf)) return;
 
-  char wday[4] = {'\0'};
-  switch ((dti.tm_wday + 6) % 7) {
-  case 0:
-    snprintf(wday, sizeof(wday), "%s", MQTT_MSG::MON[config.mqtt.lang]);
-    break;
-  case 1:
-    snprintf(wday, sizeof(wday), "%s", MQTT_MSG::TUE[config.mqtt.lang]);
-    break;
-  case 2:
-    snprintf(wday, sizeof(wday), "%s", MQTT_MSG::WED[config.mqtt.lang]);
-    break;
-  case 3:
-    snprintf(wday, sizeof(wday), "%s", MQTT_MSG::THU[config.mqtt.lang]);
-    break;
-  case 4:
-    snprintf(wday, sizeof(wday), "%s", MQTT_MSG::FRI[config.mqtt.lang]);
-    break;
-  case 5:
-    snprintf(wday, sizeof(wday), "%s", MQTT_MSG::SAT[config.mqtt.lang]);
-    break;
-  case 6:
-    snprintf(wday, sizeof(wday), "%s", MQTT_MSG::SUN[config.mqtt.lang]);
-    break;
-  default:
-    break;
-  }
-  snprintf(dateTimeInfo, sizeof(dateTimeInfo), "%s: (%s) %02d.%02d.%d - %02i:%02i:%02i", MQTT_MSG::DATETIME_QUEUED[config.mqtt.lang], wday,
-           dti.tm_mday, (dti.tm_mon + 1), (dti.tm_year + 1900), dti.tm_hour, dti.tm_min, dti.tm_sec);
-  km271Msg(KM_TYP_MESSAGE, dateTimeInfo, "");
+  dateTimeFeedback(dti, false);
 }
 
 /**
@@ -1907,7 +1873,6 @@ void km271SetDateTimeDTI(tm dti) {
 bool km271SetDateTimeNTP() {
   uint8_t local_buf[8];
 
-  char dateTimeInfo[128] = {'\0'}; // Date and time info String
   time_t now;                      // this is the epoch
   tm dti;                          // the structure tm holds time information in a more convient way
   time(&now);                      // read the current time
@@ -1919,7 +1884,8 @@ bool km271SetDateTimeNTP() {
   // this directly - so an HA automation firing right after a reboot could set
   // the Logamatic's clock, and therefore its heating program, to 1970.
   if (dti.tm_year < 116) { // years since 1900, so 116 = 2016
-    km271Msg(KM_TYP_MESSAGE, "date/time not set: no valid time source (NTP not synced)", "");
+    km271Feedback("Datum und Uhrzeit nicht gesetzt: keine gültige Zeitquelle (NTP nicht synchronisiert)",
+                   "date/time not set: no valid time source (NTP not synced)");
     return false;
   }
 
@@ -1946,36 +1912,7 @@ bool km271SetDateTimeNTP() {
   local_buf[7] = dti.tm_year;                            // year
   if (!commitSendBuf(local_buf)) return false;
 
-  char wday[4] = {'\0'};
-  switch ((dti.tm_wday + 6) % 7) {
-  case 0:
-    snprintf(wday, sizeof(wday), "%s", MQTT_MSG::MON[config.mqtt.lang]);
-    break;
-  case 1:
-    snprintf(wday, sizeof(wday), "%s", MQTT_MSG::TUE[config.mqtt.lang]);
-    break;
-  case 2:
-    snprintf(wday, sizeof(wday), "%s", MQTT_MSG::WED[config.mqtt.lang]);
-    break;
-  case 3:
-    snprintf(wday, sizeof(wday), "%s", MQTT_MSG::THU[config.mqtt.lang]);
-    break;
-  case 4:
-    snprintf(wday, sizeof(wday), "%s", MQTT_MSG::FRI[config.mqtt.lang]);
-    break;
-  case 5:
-    snprintf(wday, sizeof(wday), "%s", MQTT_MSG::SAT[config.mqtt.lang]);
-    break;
-  case 6:
-    snprintf(wday, sizeof(wday), "%s", MQTT_MSG::SUN[config.mqtt.lang]);
-    break;
-  default:
-    break;
-  }
-
-  snprintf(dateTimeInfo, sizeof(dateTimeInfo), "%s: (%s) %02d.%02d.%d - %02i:%02i:%02i - DST:%d", MQTT_MSG::DATETIME_QUEUED[config.mqtt.lang], wday,
-           dti.tm_mday, (dti.tm_mon + 1), (dti.tm_year + 1900), dti.tm_hour, dti.tm_min, dti.tm_sec, (dti.tm_isdst > 0));
-  km271Msg(KM_TYP_MESSAGE, dateTimeInfo, "");
+  dateTimeFeedback(dti, true);
   return true;
 }
 
@@ -2000,9 +1937,9 @@ void km271sendCmd(e_km271_sendCmd sendCmd, int cmdPara) {
     const bool maximum = sendCmd == KM271_SENDCMD_HC1_MAX_TEMP || sendCmd == KM271_SENDCMD_HC2_MAX_TEMP;
     const bool system = sendCmd == KM271_SENDCMD_HC1_HEATING_SYSTEM || sendCmd == KM271_SENDCMD_HC2_HEATING_SYSTEM;
     const bool processing = sendCmd == KM271_SENDCMD_WW_PROCESSING;
-    const char *topic = maximum ? (hc2 ? KM_CFG_TOPIC::HC2_MAX_TEMP[config.mqtt.lang] : KM_CFG_TOPIC::HC1_MAX_TEMP[config.mqtt.lang]) :
-                        system ? (hc2 ? KM_CFG_TOPIC::HC2_HEATING_SYSTEM[config.mqtt.lang] : KM_CFG_TOPIC::HC1_HEATING_SYSTEM[config.mqtt.lang]) :
-                        processing ? KM_CFG_TOPIC::WW_PROCESSING[config.mqtt.lang] : KM_CFG_TOPIC::WW_PRIO[config.mqtt.lang];
+    const char *const *topic = maximum ? (hc2 ? KM_CFG_TOPIC::HC2_MAX_TEMP : KM_CFG_TOPIC::HC1_MAX_TEMP) :
+                        system ? (hc2 ? KM_CFG_TOPIC::HC2_HEATING_SYSTEM : KM_CFG_TOPIC::HC1_HEATING_SYSTEM) :
+                        processing ? KM_CFG_TOPIC::WW_PROCESSING : KM_CFG_TOPIC::WW_PRIO;
     const int maxTemperature = hc2 && kmConfigNum.hc2_heating_system == 3 ? 60 : 90;
     const bool valid = maximum ? cmdPara >= 20 && cmdPara <= maxTemperature :
                        system ? (cmdPara == 0 || cmdPara == 1 || (hc2 && cmdPara == 3)) : cmdPara == 0 || cmdPara == 1;
@@ -2013,9 +1950,7 @@ void km271sendCmd(e_km271_sendCmd sendCmd, int cmdPara) {
       local_buf[processing ? 5 : maximum || system ? 4 : 3] = cmdPara;
       if (!commitSendBuf(local_buf)) return;
     }
-    snprintf(kmTmpMsg, sizeof(kmTmpMsg), "%s: %s - %s: %d", KM_INFO_MSG::CMD[config.mqtt.lang], topic,
-             valid ? KM_INFO_MSG::VALUE[config.mqtt.lang] : KM_INFO_MSG::INVALID[config.mqtt.lang], cmdPara);
-    km271Msg(KM_TYP_MESSAGE, kmTmpMsg, "");
+    commandFeedback(topic, cmdPara, valid);
     break;
   }
   case KM271_SENDCMD_HC1_OPMODE:
@@ -2029,13 +1964,10 @@ void km271sendCmd(e_km271_sendCmd sendCmd, int cmdPara) {
       local_buf[6] = cmdPara; // 0:Night | 1:Day | 2:AUTO
       local_buf[7] = 0x65;
       if (!commitSendBuf(local_buf)) return;
-      snprintf(kmTmpMsg, sizeof(kmTmpMsg), "%s: %s - %s: %d", KM_INFO_MSG::CMD[config.mqtt.lang], KM_CFG_TOPIC::HC1_OPMODE[config.mqtt.lang],
-               KM_INFO_MSG::VALUE[config.mqtt.lang], cmdPara);
+      commandFeedback(KM_CFG_TOPIC::HC1_OPMODE, cmdPara, true);
     } else {
-      snprintf(kmTmpMsg, sizeof(kmTmpMsg), "%s: %s - %s: %d", KM_INFO_MSG::CMD[config.mqtt.lang], KM_CFG_TOPIC::HC1_OPMODE[config.mqtt.lang],
-               KM_INFO_MSG::INVALID[config.mqtt.lang], cmdPara);
+      commandFeedback(KM_CFG_TOPIC::HC1_OPMODE, cmdPara, false);
     }
-    km271Msg(KM_TYP_MESSAGE, kmTmpMsg, "");
     break;
 
   case KM271_SENDCMD_HC2_OPMODE:
@@ -2049,13 +1981,10 @@ void km271sendCmd(e_km271_sendCmd sendCmd, int cmdPara) {
       local_buf[6] = cmdPara; // 0:Night | 1:Day | 2:AUTO
       local_buf[7] = 0x65;
       if (!commitSendBuf(local_buf)) return;
-      snprintf(kmTmpMsg, sizeof(kmTmpMsg), "%s: %s - %s: %d", KM_INFO_MSG::CMD[config.mqtt.lang], KM_CFG_TOPIC::HC2_OPMODE[config.mqtt.lang],
-               KM_INFO_MSG::VALUE[config.mqtt.lang], cmdPara);
+      commandFeedback(KM_CFG_TOPIC::HC2_OPMODE, cmdPara, true);
     } else {
-      snprintf(kmTmpMsg, sizeof(kmTmpMsg), "%s: %s - %s: %d", KM_INFO_MSG::CMD[config.mqtt.lang], KM_CFG_TOPIC::HC2_OPMODE[config.mqtt.lang],
-               KM_INFO_MSG::INVALID[config.mqtt.lang], cmdPara);
+      commandFeedback(KM_CFG_TOPIC::HC2_OPMODE, cmdPara, false);
     }
-    km271Msg(KM_TYP_MESSAGE, kmTmpMsg, "");
     break;
 
   case KM271_SENDCMD_HC1_DESIGN_TEMP:
@@ -2069,13 +1998,10 @@ void km271sendCmd(e_km271_sendCmd sendCmd, int cmdPara) {
       local_buf[6] = cmdPara; // Resolution: 1 °C - Range: 30 – 90 °C WE: 75 °C
       local_buf[7] = 0x65;
       if (!commitSendBuf(local_buf)) return;
-      snprintf(kmTmpMsg, sizeof(kmTmpMsg), "%s: %s - %s: %d", KM_INFO_MSG::CMD[config.mqtt.lang], KM_CFG_TOPIC::HC1_INTERPR[config.mqtt.lang],
-               KM_INFO_MSG::VALUE[config.mqtt.lang], cmdPara);
+      commandFeedback(KM_CFG_TOPIC::HC1_INTERPR, cmdPara, true);
     } else {
-      snprintf(kmTmpMsg, sizeof(kmTmpMsg), "%s: %s - %s: %d", KM_INFO_MSG::CMD[config.mqtt.lang], KM_CFG_TOPIC::HC1_INTERPR[config.mqtt.lang],
-               KM_INFO_MSG::INVALID[config.mqtt.lang], cmdPara);
+      commandFeedback(KM_CFG_TOPIC::HC1_INTERPR, cmdPara, false);
     }
-    km271Msg(KM_TYP_MESSAGE, kmTmpMsg, "");
     break;
 
   case KM271_SENDCMD_HC2_DESIGN_TEMP:
@@ -2089,13 +2015,10 @@ void km271sendCmd(e_km271_sendCmd sendCmd, int cmdPara) {
       local_buf[6] = cmdPara; // Resolution: 1 °C - Range: 30 – 90 °C WE: 75 °C
       local_buf[7] = 0x65;
       if (!commitSendBuf(local_buf)) return;
-      snprintf(kmTmpMsg, sizeof(kmTmpMsg), "%s: %s - %s: %d", KM_INFO_MSG::CMD[config.mqtt.lang], KM_CFG_TOPIC::HC2_INTERPR[config.mqtt.lang],
-               KM_INFO_MSG::VALUE[config.mqtt.lang], cmdPara);
+      commandFeedback(KM_CFG_TOPIC::HC2_INTERPR, cmdPara, true);
     } else {
-      snprintf(kmTmpMsg, sizeof(kmTmpMsg), "%s: %s - %s: %d", KM_INFO_MSG::CMD[config.mqtt.lang], KM_CFG_TOPIC::HC2_INTERPR[config.mqtt.lang],
-               KM_INFO_MSG::INVALID[config.mqtt.lang], cmdPara);
+      commandFeedback(KM_CFG_TOPIC::HC2_INTERPR, cmdPara, false);
     }
-    km271Msg(KM_TYP_MESSAGE, kmTmpMsg, "");
     break;
 
   case KM271_SENDCMD_HC1_PROGRAMM:
@@ -2109,13 +2032,10 @@ void km271sendCmd(e_km271_sendCmd sendCmd, int cmdPara) {
       local_buf[6] = 0x65;
       local_buf[7] = 0x65;
       if (!commitSendBuf(local_buf)) return;
-      snprintf(kmTmpMsg, sizeof(kmTmpMsg), "%s: %s - %s: %d", KM_INFO_MSG::CMD[config.mqtt.lang], KM_CFG_TOPIC::HC1_PROGRAM[config.mqtt.lang],
-               KM_INFO_MSG::VALUE[config.mqtt.lang], cmdPara);
+      commandFeedback(KM_CFG_TOPIC::HC1_PROGRAM, cmdPara, true);
     } else {
-      snprintf(kmTmpMsg, sizeof(kmTmpMsg), "%s: %s - %s: %d", KM_INFO_MSG::CMD[config.mqtt.lang], KM_CFG_TOPIC::HC1_PROGRAM[config.mqtt.lang],
-               KM_INFO_MSG::INVALID[config.mqtt.lang], cmdPara);
+      commandFeedback(KM_CFG_TOPIC::HC1_PROGRAM, cmdPara, false);
     }
-    km271Msg(KM_TYP_MESSAGE, kmTmpMsg, "");
     break;
 
   case KM271_SENDCMD_HC1_HOLIDAYS:
@@ -2129,13 +2049,10 @@ void km271sendCmd(e_km271_sendCmd sendCmd, int cmdPara) {
       local_buf[6] = 0x65;
       local_buf[7] = 0x65;
       if (!commitSendBuf(local_buf)) return;
-      snprintf(kmTmpMsg, sizeof(kmTmpMsg), "%s: %s - %s: %d", KM_INFO_MSG::CMD[config.mqtt.lang], KM_CFG_TOPIC::HC1_HOLIDAY_DAYS[config.mqtt.lang],
-               KM_INFO_MSG::VALUE[config.mqtt.lang], cmdPara);
+      commandFeedback(KM_CFG_TOPIC::HC1_HOLIDAY_DAYS, cmdPara, true);
     } else {
-      snprintf(kmTmpMsg, sizeof(kmTmpMsg), "%s: %s - %s: %d", KM_INFO_MSG::CMD[config.mqtt.lang], KM_CFG_TOPIC::HC1_HOLIDAY_DAYS[config.mqtt.lang],
-               KM_INFO_MSG::INVALID[config.mqtt.lang], cmdPara);
+      commandFeedback(KM_CFG_TOPIC::HC1_HOLIDAY_DAYS, cmdPara, false);
     }
-    km271Msg(KM_TYP_MESSAGE, kmTmpMsg, "");
     break;
 
   case KM271_SENDCMD_HC2_PROGRAMM:
@@ -2149,13 +2066,10 @@ void km271sendCmd(e_km271_sendCmd sendCmd, int cmdPara) {
       local_buf[6] = 0x65;
       local_buf[7] = 0x65;
       if (!commitSendBuf(local_buf)) return;
-      snprintf(kmTmpMsg, sizeof(kmTmpMsg), "%s: %s - %s: %d", KM_INFO_MSG::CMD[config.mqtt.lang], KM_CFG_TOPIC::HC2_PROGRAM[config.mqtt.lang],
-               KM_INFO_MSG::VALUE[config.mqtt.lang], cmdPara);
+      commandFeedback(KM_CFG_TOPIC::HC2_PROGRAM, cmdPara, true);
     } else {
-      snprintf(kmTmpMsg, sizeof(kmTmpMsg), "%s: %s - %s: %d", KM_INFO_MSG::CMD[config.mqtt.lang], KM_CFG_TOPIC::HC2_PROGRAM[config.mqtt.lang],
-               KM_INFO_MSG::INVALID[config.mqtt.lang], cmdPara);
+      commandFeedback(KM_CFG_TOPIC::HC2_PROGRAM, cmdPara, false);
     }
-    km271Msg(KM_TYP_MESSAGE, kmTmpMsg, "");
     break;
 
   case KM271_SENDCMD_HC2_HOLIDAYS:
@@ -2169,13 +2083,10 @@ void km271sendCmd(e_km271_sendCmd sendCmd, int cmdPara) {
       local_buf[6] = 0x65;
       local_buf[7] = 0x65;
       if (!commitSendBuf(local_buf)) return;
-      snprintf(kmTmpMsg, sizeof(kmTmpMsg), "%s: %s - %s: %d", KM_INFO_MSG::CMD[config.mqtt.lang], KM_CFG_TOPIC::HC2_HOLIDAY_DAYS[config.mqtt.lang],
-               KM_INFO_MSG::VALUE[config.mqtt.lang], cmdPara);
+      commandFeedback(KM_CFG_TOPIC::HC2_HOLIDAY_DAYS, cmdPara, true);
     } else {
-      snprintf(kmTmpMsg, sizeof(kmTmpMsg), "%s: %s - %s: %d", KM_INFO_MSG::CMD[config.mqtt.lang], KM_CFG_TOPIC::HC2_HOLIDAY_DAYS[config.mqtt.lang],
-               KM_INFO_MSG::INVALID[config.mqtt.lang], cmdPara);
+      commandFeedback(KM_CFG_TOPIC::HC2_HOLIDAY_DAYS, cmdPara, false);
     }
-    km271Msg(KM_TYP_MESSAGE, kmTmpMsg, "");
     break;
 
   case KM271_SENDCMD_WW_OPMODE:
@@ -2189,13 +2100,10 @@ void km271sendCmd(e_km271_sendCmd sendCmd, int cmdPara) {
       local_buf[6] = 0x65;
       local_buf[7] = 0x65;
       if (!commitSendBuf(local_buf)) return;
-      snprintf(kmTmpMsg, sizeof(kmTmpMsg), "%s: %s - %s: %d", KM_INFO_MSG::CMD[config.mqtt.lang], KM_CFG_TOPIC::WW_OPMODE[config.mqtt.lang],
-               KM_INFO_MSG::VALUE[config.mqtt.lang], cmdPara);
+      commandFeedback(KM_CFG_TOPIC::WW_OPMODE, cmdPara, true);
     } else {
-      snprintf(kmTmpMsg, sizeof(kmTmpMsg), "%s: %s - %s: %d", KM_INFO_MSG::CMD[config.mqtt.lang], KM_CFG_TOPIC::WW_OPMODE[config.mqtt.lang],
-               KM_INFO_MSG::INVALID[config.mqtt.lang], cmdPara);
+      commandFeedback(KM_CFG_TOPIC::WW_OPMODE, cmdPara, false);
     }
-    km271Msg(KM_TYP_MESSAGE, kmTmpMsg, "");
     break;
 
   case KM271_SENDCMD_HC1_SUMMER:
@@ -2209,13 +2117,10 @@ void km271sendCmd(e_km271_sendCmd sendCmd, int cmdPara) {
       local_buf[6] = 0x65;
       local_buf[7] = 0x65;
       if (!commitSendBuf(local_buf)) return;
-      snprintf(kmTmpMsg, sizeof(kmTmpMsg), "%s: %s - %s: %d", KM_INFO_MSG::CMD[config.mqtt.lang],
-               KM_CFG_TOPIC::HC1_SUMMER_THRESHOLD[config.mqtt.lang], KM_INFO_MSG::VALUE[config.mqtt.lang], cmdPara);
+      commandFeedback(KM_CFG_TOPIC::HC1_SUMMER_THRESHOLD, cmdPara, true);
     } else {
-      snprintf(kmTmpMsg, sizeof(kmTmpMsg), "%s: %s - %s: %d", KM_INFO_MSG::CMD[config.mqtt.lang],
-               KM_CFG_TOPIC::HC1_SUMMER_THRESHOLD[config.mqtt.lang], KM_INFO_MSG::INVALID[config.mqtt.lang], cmdPara);
+      commandFeedback(KM_CFG_TOPIC::HC1_SUMMER_THRESHOLD, cmdPara, false);
     }
-    km271Msg(KM_TYP_MESSAGE, kmTmpMsg, "");
     break;
 
   case KM271_SENDCMD_HC2_SUMMER:
@@ -2229,13 +2134,10 @@ void km271sendCmd(e_km271_sendCmd sendCmd, int cmdPara) {
       local_buf[6] = 0x65;
       local_buf[7] = 0x65;
       if (!commitSendBuf(local_buf)) return;
-      snprintf(kmTmpMsg, sizeof(kmTmpMsg), "%s: %s - %s: %d", KM_INFO_MSG::CMD[config.mqtt.lang],
-               KM_CFG_TOPIC::HC2_SUMMER_THRESHOLD[config.mqtt.lang], KM_INFO_MSG::VALUE[config.mqtt.lang], cmdPara);
+      commandFeedback(KM_CFG_TOPIC::HC2_SUMMER_THRESHOLD, cmdPara, true);
     } else {
-      snprintf(kmTmpMsg, sizeof(kmTmpMsg), "%s: %s - %s: %d", KM_INFO_MSG::CMD[config.mqtt.lang],
-               KM_CFG_TOPIC::HC2_SUMMER_THRESHOLD[config.mqtt.lang], KM_INFO_MSG::INVALID[config.mqtt.lang], cmdPara);
+      commandFeedback(KM_CFG_TOPIC::HC2_SUMMER_THRESHOLD, cmdPara, false);
     }
-    km271Msg(KM_TYP_MESSAGE, kmTmpMsg, "");
     break;
 
   case KM271_SENDCMD_HC1_FROST:
@@ -2249,13 +2151,10 @@ void km271sendCmd(e_km271_sendCmd sendCmd, int cmdPara) {
       local_buf[6] = 0x65;
       local_buf[7] = (cmdPara > 0) ? cmdPara : cmdPara + 256; // -20° ... +10° (add 256 if value is negative)
       if (!commitSendBuf(local_buf)) return;
-      snprintf(kmTmpMsg, sizeof(kmTmpMsg), "%s: %s - %s: %d", KM_INFO_MSG::CMD[config.mqtt.lang], KM_CFG_TOPIC::HC1_FROST_THRESHOLD[config.mqtt.lang],
-               KM_INFO_MSG::VALUE[config.mqtt.lang], cmdPara);
+      commandFeedback(KM_CFG_TOPIC::HC1_FROST_THRESHOLD, cmdPara, true);
     } else {
-      snprintf(kmTmpMsg, sizeof(kmTmpMsg), "%s: %s - %s: %d", KM_INFO_MSG::CMD[config.mqtt.lang], KM_CFG_TOPIC::HC1_FROST_THRESHOLD[config.mqtt.lang],
-               KM_INFO_MSG::INVALID[config.mqtt.lang], cmdPara);
+      commandFeedback(KM_CFG_TOPIC::HC1_FROST_THRESHOLD, cmdPara, false);
     }
-    km271Msg(KM_TYP_MESSAGE, kmTmpMsg, "");
     break;
 
   case KM271_SENDCMD_HC2_FROST:
@@ -2269,13 +2168,10 @@ void km271sendCmd(e_km271_sendCmd sendCmd, int cmdPara) {
       local_buf[6] = 0x65;
       local_buf[7] = (cmdPara > 0) ? cmdPara : cmdPara + 256; // -20° ... +10° (add 256 if value is negative)
       if (!commitSendBuf(local_buf)) return;
-      snprintf(kmTmpMsg, sizeof(kmTmpMsg), "%s: %s - %s: %d", KM_INFO_MSG::CMD[config.mqtt.lang], KM_CFG_TOPIC::HC2_FROST_THRESHOLD[config.mqtt.lang],
-               KM_INFO_MSG::VALUE[config.mqtt.lang], cmdPara);
+      commandFeedback(KM_CFG_TOPIC::HC2_FROST_THRESHOLD, cmdPara, true);
     } else {
-      snprintf(kmTmpMsg, sizeof(kmTmpMsg), "%s: %s - %s: %d", KM_INFO_MSG::CMD[config.mqtt.lang], KM_CFG_TOPIC::HC2_FROST_THRESHOLD[config.mqtt.lang],
-               KM_INFO_MSG::INVALID[config.mqtt.lang], cmdPara);
+      commandFeedback(KM_CFG_TOPIC::HC2_FROST_THRESHOLD, cmdPara, false);
     }
-    km271Msg(KM_TYP_MESSAGE, kmTmpMsg, "");
     break;
 
   case KM271_SENDCMD_HC1_SWITCH_OFF_THRESHOLD:
@@ -2289,13 +2185,10 @@ void km271sendCmd(e_km271_sendCmd sendCmd, int cmdPara) {
       local_buf[6] = 0x65;
       local_buf[7] = 0x65;
       if (!commitSendBuf(local_buf)) return;
-      snprintf(kmTmpMsg, sizeof(kmTmpMsg), "%s: %s - %s: %d", KM_INFO_MSG::CMD[config.mqtt.lang],
-               KM_CFG_TOPIC::HC1_SWITCH_OFF_THRESHOLD[config.mqtt.lang], KM_INFO_MSG::VALUE[config.mqtt.lang], cmdPara);
+      commandFeedback(KM_CFG_TOPIC::HC1_SWITCH_OFF_THRESHOLD, cmdPara, true);
     } else {
-      snprintf(kmTmpMsg, sizeof(kmTmpMsg), "%s: %s - %s: %d", KM_INFO_MSG::CMD[config.mqtt.lang],
-               KM_CFG_TOPIC::HC1_SWITCH_OFF_THRESHOLD[config.mqtt.lang], KM_INFO_MSG::INVALID[config.mqtt.lang], cmdPara);
+      commandFeedback(KM_CFG_TOPIC::HC1_SWITCH_OFF_THRESHOLD, cmdPara, false);
     }
-    km271Msg(KM_TYP_MESSAGE, kmTmpMsg, "");
     break;
 
   case KM271_SENDCMD_HC2_SWITCH_OFF_THRESHOLD:
@@ -2309,13 +2202,10 @@ void km271sendCmd(e_km271_sendCmd sendCmd, int cmdPara) {
       local_buf[6] = 0x65;
       local_buf[7] = 0x65;
       if (!commitSendBuf(local_buf)) return;
-      snprintf(kmTmpMsg, sizeof(kmTmpMsg), "%s: %s - %s: %d", KM_INFO_MSG::CMD[config.mqtt.lang],
-               KM_CFG_TOPIC::HC2_SWITCH_OFF_THRESHOLD[config.mqtt.lang], KM_INFO_MSG::VALUE[config.mqtt.lang], cmdPara);
+      commandFeedback(KM_CFG_TOPIC::HC2_SWITCH_OFF_THRESHOLD, cmdPara, true);
     } else {
-      snprintf(kmTmpMsg, sizeof(kmTmpMsg), "%s: %s - %s: %d", KM_INFO_MSG::CMD[config.mqtt.lang],
-               KM_CFG_TOPIC::HC2_SWITCH_OFF_THRESHOLD[config.mqtt.lang], KM_INFO_MSG::INVALID[config.mqtt.lang], cmdPara);
+      commandFeedback(KM_CFG_TOPIC::HC2_SWITCH_OFF_THRESHOLD, cmdPara, false);
     }
-    km271Msg(KM_TYP_MESSAGE, kmTmpMsg, "");
     break;
 
   case KM271_SENDCMD_WW_SETPOINT:
@@ -2329,13 +2219,10 @@ void km271sendCmd(e_km271_sendCmd sendCmd, int cmdPara) {
       local_buf[6] = 0x65;
       local_buf[7] = 0x65;
       if (!commitSendBuf(local_buf)) return;
-      snprintf(kmTmpMsg, sizeof(kmTmpMsg), "%s: %s - %s: %d", KM_INFO_MSG::CMD[config.mqtt.lang], KM_CFG_TOPIC::WW_TEMP[config.mqtt.lang],
-               KM_INFO_MSG::VALUE[config.mqtt.lang], cmdPara);
+      commandFeedback(KM_CFG_TOPIC::WW_TEMP, cmdPara, true);
     } else {
-      snprintf(kmTmpMsg, sizeof(kmTmpMsg), "%s: %s - %s: %d", KM_INFO_MSG::CMD[config.mqtt.lang], KM_CFG_TOPIC::WW_TEMP[config.mqtt.lang],
-               KM_INFO_MSG::INVALID[config.mqtt.lang], cmdPara);
+      commandFeedback(KM_CFG_TOPIC::WW_TEMP, cmdPara, false);
     }
-    km271Msg(KM_TYP_MESSAGE, kmTmpMsg, "");
     break;
 
   case KM271_SENDCMD_WW_PUMP_CYCLES:
@@ -2349,13 +2236,10 @@ void km271sendCmd(e_km271_sendCmd sendCmd, int cmdPara) {
       local_buf[6] = 0x65;
       local_buf[7] = cmdPara; // 0:OFF - 1..6 - 7:ON
       if (!commitSendBuf(local_buf)) return;
-      snprintf(kmTmpMsg, sizeof(kmTmpMsg), "%s: %s - %s: %d", KM_INFO_MSG::CMD[config.mqtt.lang], KM_CFG_TOPIC::WW_CIRCULATION[config.mqtt.lang],
-               KM_INFO_MSG::VALUE[config.mqtt.lang], cmdPara);
+      commandFeedback(KM_CFG_TOPIC::WW_CIRCULATION, cmdPara, true);
     } else {
-      snprintf(kmTmpMsg, sizeof(kmTmpMsg), "%s: %s - %s: %d", KM_INFO_MSG::CMD[config.mqtt.lang], KM_CFG_TOPIC::WW_CIRCULATION[config.mqtt.lang],
-               KM_INFO_MSG::INVALID[config.mqtt.lang], cmdPara);
+      commandFeedback(KM_CFG_TOPIC::WW_CIRCULATION, cmdPara, false);
     }
-    km271Msg(KM_TYP_MESSAGE, kmTmpMsg, "");
     break;
 
   case KM271_SENDCMD_HC1_SWITCH_ON_TEMP:
@@ -2369,13 +2253,10 @@ void km271sendCmd(e_km271_sendCmd sendCmd, int cmdPara) {
       local_buf[6] = 0x65;
       local_buf[7] = 0x65;
       if (!commitSendBuf(local_buf)) return;
-      snprintf(kmTmpMsg, sizeof(kmTmpMsg), "%s: %s - %s: %d", KM_INFO_MSG::CMD[config.mqtt.lang], KM_CFG_TOPIC::HC1_SWITCH_ON_TEMP[config.mqtt.lang],
-               KM_INFO_MSG::VALUE[config.mqtt.lang], cmdPara);
+      commandFeedback(KM_CFG_TOPIC::HC1_SWITCH_ON_TEMP, cmdPara, true);
     } else {
-      snprintf(kmTmpMsg, sizeof(kmTmpMsg), "%s: %s - %s: %d", KM_INFO_MSG::CMD[config.mqtt.lang], KM_CFG_TOPIC::HC1_SWITCH_ON_TEMP[config.mqtt.lang],
-               KM_INFO_MSG::INVALID[config.mqtt.lang], cmdPara);
+      commandFeedback(KM_CFG_TOPIC::HC1_SWITCH_ON_TEMP, cmdPara, false);
     }
-    km271Msg(KM_TYP_MESSAGE, kmTmpMsg, "");
     break;
 
   case KM271_SENDCMD_HC2_SWITCH_ON_TEMP:
@@ -2389,13 +2270,10 @@ void km271sendCmd(e_km271_sendCmd sendCmd, int cmdPara) {
       local_buf[6] = 0x65;
       local_buf[7] = 0x65;
       if (!commitSendBuf(local_buf)) return;
-      snprintf(kmTmpMsg, sizeof(kmTmpMsg), "%s: %s - %s: %d", KM_INFO_MSG::CMD[config.mqtt.lang], KM_CFG_TOPIC::HC2_SWITCH_ON_TEMP[config.mqtt.lang],
-               KM_INFO_MSG::VALUE[config.mqtt.lang], cmdPara);
+      commandFeedback(KM_CFG_TOPIC::HC2_SWITCH_ON_TEMP, cmdPara, true);
     } else {
-      snprintf(kmTmpMsg, sizeof(kmTmpMsg), "%s: %s - %s: %d", KM_INFO_MSG::CMD[config.mqtt.lang], KM_CFG_TOPIC::HC2_SWITCH_ON_TEMP[config.mqtt.lang],
-               KM_INFO_MSG::INVALID[config.mqtt.lang], cmdPara);
+      commandFeedback(KM_CFG_TOPIC::HC2_SWITCH_ON_TEMP, cmdPara, false);
     }
-    km271Msg(KM_TYP_MESSAGE, kmTmpMsg, "");
     break;
 
   case KM271_SENDCMD_HC1_REDUCTION_MODE:
@@ -2409,13 +2287,10 @@ void km271sendCmd(e_km271_sendCmd sendCmd, int cmdPara) {
       local_buf[6] = 0x65;
       local_buf[7] = 0x65;
       if (!commitSendBuf(local_buf)) return;
-      snprintf(kmTmpMsg, sizeof(kmTmpMsg), "%s: %s - %s: %d", KM_INFO_MSG::CMD[config.mqtt.lang], KM_CFG_TOPIC::HC1_REDUCTION_MODE[config.mqtt.lang],
-               KM_INFO_MSG::VALUE[config.mqtt.lang], cmdPara);
+      commandFeedback(KM_CFG_TOPIC::HC1_REDUCTION_MODE, cmdPara, true);
     } else {
-      snprintf(kmTmpMsg, sizeof(kmTmpMsg), "%s: %s - %s: %d", KM_INFO_MSG::CMD[config.mqtt.lang], KM_CFG_TOPIC::HC1_REDUCTION_MODE[config.mqtt.lang],
-               KM_INFO_MSG::INVALID[config.mqtt.lang], cmdPara);
+      commandFeedback(KM_CFG_TOPIC::HC1_REDUCTION_MODE, cmdPara, false);
     }
-    km271Msg(KM_TYP_MESSAGE, kmTmpMsg, "");
     break;
 
   case KM271_SENDCMD_HC2_REDUCTION_MODE:
@@ -2429,13 +2304,10 @@ void km271sendCmd(e_km271_sendCmd sendCmd, int cmdPara) {
       local_buf[6] = 0x65;
       local_buf[7] = 0x65;
       if (!commitSendBuf(local_buf)) return;
-      snprintf(kmTmpMsg, sizeof(kmTmpMsg), "%s: %s - %s: %d", KM_INFO_MSG::CMD[config.mqtt.lang], KM_CFG_TOPIC::HC2_REDUCTION_MODE[config.mqtt.lang],
-               KM_INFO_MSG::VALUE[config.mqtt.lang], cmdPara);
+      commandFeedback(KM_CFG_TOPIC::HC2_REDUCTION_MODE, cmdPara, true);
     } else {
-      snprintf(kmTmpMsg, sizeof(kmTmpMsg), "%s: %s - %s: %d", KM_INFO_MSG::CMD[config.mqtt.lang], KM_CFG_TOPIC::HC2_REDUCTION_MODE[config.mqtt.lang],
-               KM_INFO_MSG::INVALID[config.mqtt.lang], cmdPara);
+      commandFeedback(KM_CFG_TOPIC::HC2_REDUCTION_MODE, cmdPara, false);
     }
-    km271Msg(KM_TYP_MESSAGE, kmTmpMsg, "");
     break;
 
   default:
@@ -2466,10 +2338,7 @@ void km271sendCmdFlt(e_km271_sendCmd sendCmd, float cmdPara) {
       local_buf[5] = static_cast<uint8_t>(static_cast<int>(cmdPara * 2));
       if (!commitSendBuf(local_buf)) return;
     }
-    snprintf(kmTmpMsg, sizeof(kmTmpMsg), "%s: %s - %s: %0.1f", KM_INFO_MSG::CMD[config.mqtt.lang],
-             hc2 ? KM_CFG_TOPIC::HC2_TEMP_OFFSET[config.mqtt.lang] : KM_CFG_TOPIC::HC1_TEMP_OFFSET[config.mqtt.lang],
-             valid ? KM_INFO_MSG::VALUE[config.mqtt.lang] : KM_INFO_MSG::INVALID[config.mqtt.lang], cmdPara);
-    km271Msg(KM_TYP_MESSAGE, kmTmpMsg, "");
+    commandFeedback(hc2 ? KM_CFG_TOPIC::HC2_TEMP_OFFSET : KM_CFG_TOPIC::HC1_TEMP_OFFSET, cmdPara, valid);
     break;
   }
   case KM271_SENDCMD_HC1_DAY_SETPOINT:
@@ -2483,13 +2352,10 @@ void km271sendCmdFlt(e_km271_sendCmd sendCmd, float cmdPara) {
       local_buf[6] = 0x65;
       local_buf[7] = 0x65;
       if (!commitSendBuf(local_buf)) return;
-      snprintf(kmTmpMsg, sizeof(kmTmpMsg), "%s: %s - %s: %.1f", KM_INFO_MSG::CMD[config.mqtt.lang], KM_CFG_TOPIC::HC1_DAY_TEMP[config.mqtt.lang],
-               KM_INFO_MSG::VALUE[config.mqtt.lang], cmdPara);
+      commandFeedback(KM_CFG_TOPIC::HC1_DAY_TEMP, cmdPara, true);
     } else {
-      snprintf(kmTmpMsg, sizeof(kmTmpMsg), "%s: %s - %s: %.1f", KM_INFO_MSG::CMD[config.mqtt.lang], KM_CFG_TOPIC::HC1_DAY_TEMP[config.mqtt.lang],
-               KM_INFO_MSG::INVALID[config.mqtt.lang], cmdPara);
+      commandFeedback(KM_CFG_TOPIC::HC1_DAY_TEMP, cmdPara, false);
     }
-    km271Msg(KM_TYP_MESSAGE, kmTmpMsg, "");
     break;
 
   case KM271_SENDCMD_HC1_NIGHT_SETPOINT:
@@ -2503,13 +2369,10 @@ void km271sendCmdFlt(e_km271_sendCmd sendCmd, float cmdPara) {
       local_buf[6] = 0x65;
       local_buf[7] = 0x65;
       if (!commitSendBuf(local_buf)) return;
-      snprintf(kmTmpMsg, sizeof(kmTmpMsg), "%s: %s - %s: %.1f", KM_INFO_MSG::CMD[config.mqtt.lang], KM_CFG_TOPIC::HC1_NIGHT_TEMP[config.mqtt.lang],
-               KM_INFO_MSG::VALUE[config.mqtt.lang], cmdPara);
+      commandFeedback(KM_CFG_TOPIC::HC1_NIGHT_TEMP, cmdPara, true);
     } else {
-      snprintf(kmTmpMsg, sizeof(kmTmpMsg), "%s: %s - %s: %.1f", KM_INFO_MSG::CMD[config.mqtt.lang], KM_CFG_TOPIC::HC1_NIGHT_TEMP[config.mqtt.lang],
-               KM_INFO_MSG::INVALID[config.mqtt.lang], cmdPara);
+      commandFeedback(KM_CFG_TOPIC::HC1_NIGHT_TEMP, cmdPara, false);
     }
-    km271Msg(KM_TYP_MESSAGE, kmTmpMsg, "");
     break;
 
   case KM271_SENDCMD_HC2_DAY_SETPOINT:
@@ -2523,13 +2386,10 @@ void km271sendCmdFlt(e_km271_sendCmd sendCmd, float cmdPara) {
       local_buf[6] = 0x65;
       local_buf[7] = 0x65;
       if (!commitSendBuf(local_buf)) return;
-      snprintf(kmTmpMsg, sizeof(kmTmpMsg), "%s: %s - %s: %.1f", KM_INFO_MSG::CMD[config.mqtt.lang], KM_CFG_TOPIC::HC2_DAY_TEMP[config.mqtt.lang],
-               KM_INFO_MSG::VALUE[config.mqtt.lang], cmdPara);
+      commandFeedback(KM_CFG_TOPIC::HC2_DAY_TEMP, cmdPara, true);
     } else {
-      snprintf(kmTmpMsg, sizeof(kmTmpMsg), "%s: %s - %s: %.1f", KM_INFO_MSG::CMD[config.mqtt.lang], KM_CFG_TOPIC::HC2_DAY_TEMP[config.mqtt.lang],
-               KM_INFO_MSG::INVALID[config.mqtt.lang], cmdPara);
+      commandFeedback(KM_CFG_TOPIC::HC2_DAY_TEMP, cmdPara, false);
     }
-    km271Msg(KM_TYP_MESSAGE, kmTmpMsg, "");
     break;
 
   case KM271_SENDCMD_HC2_NIGHT_SETPOINT:
@@ -2543,13 +2403,10 @@ void km271sendCmdFlt(e_km271_sendCmd sendCmd, float cmdPara) {
       local_buf[6] = 0x65;
       local_buf[7] = 0x65;
       if (!commitSendBuf(local_buf)) return;
-      snprintf(kmTmpMsg, sizeof(kmTmpMsg), "%s: %s - %s: %.1f", KM_INFO_MSG::CMD[config.mqtt.lang], KM_CFG_TOPIC::HC2_NIGHT_TEMP[config.mqtt.lang],
-               KM_INFO_MSG::VALUE[config.mqtt.lang], cmdPara);
+      commandFeedback(KM_CFG_TOPIC::HC2_NIGHT_TEMP, cmdPara, true);
     } else {
-      snprintf(kmTmpMsg, sizeof(kmTmpMsg), "%s: %s - %s: %.1f", KM_INFO_MSG::CMD[config.mqtt.lang], KM_CFG_TOPIC::HC2_NIGHT_TEMP[config.mqtt.lang],
-               KM_INFO_MSG::INVALID[config.mqtt.lang], cmdPara);
+      commandFeedback(KM_CFG_TOPIC::HC2_NIGHT_TEMP, cmdPara, false);
     }
-    km271Msg(KM_TYP_MESSAGE, kmTmpMsg, "");
     break;
 
   case KM271_SENDCMD_HC1_HOLIDAY_SETPOINT:
@@ -2563,13 +2420,10 @@ void km271sendCmdFlt(e_km271_sendCmd sendCmd, float cmdPara) {
       local_buf[6] = 0x65;
       local_buf[7] = trunc(2.0 * cmdPara + 0.5); // Resolution: 0.5 °C - Range: 10 – 30 °C
       if (!commitSendBuf(local_buf)) return;
-      snprintf(kmTmpMsg, sizeof(kmTmpMsg), "%s: %s - %s: %.1f", KM_INFO_MSG::CMD[config.mqtt.lang], KM_CFG_TOPIC::HC1_HOLIDAY_TEMP[config.mqtt.lang],
-               KM_INFO_MSG::VALUE[config.mqtt.lang], cmdPara);
+      commandFeedback(KM_CFG_TOPIC::HC1_HOLIDAY_TEMP, cmdPara, true);
     } else {
-      snprintf(kmTmpMsg, sizeof(kmTmpMsg), "%s: %s - %s: %.1f", KM_INFO_MSG::CMD[config.mqtt.lang], KM_CFG_TOPIC::HC1_HOLIDAY_TEMP[config.mqtt.lang],
-               KM_INFO_MSG::INVALID[config.mqtt.lang], cmdPara);
+      commandFeedback(KM_CFG_TOPIC::HC1_HOLIDAY_TEMP, cmdPara, false);
     }
-    km271Msg(KM_TYP_MESSAGE, kmTmpMsg, "");
     break;
 
   case KM271_SENDCMD_HC2_HOLIDAY_SETPOINT:
@@ -2583,13 +2437,10 @@ void km271sendCmdFlt(e_km271_sendCmd sendCmd, float cmdPara) {
       local_buf[6] = 0x65;
       local_buf[7] = trunc(2.0 * cmdPara + 0.5); // Resolution: 0.5 °C - Range: 10 – 30 °C
       if (!commitSendBuf(local_buf)) return;
-      snprintf(kmTmpMsg, sizeof(kmTmpMsg), "%s: %s - %s: %.1f", KM_INFO_MSG::CMD[config.mqtt.lang], KM_CFG_TOPIC::HC2_HOLIDAY_TEMP[config.mqtt.lang],
-               KM_INFO_MSG::VALUE[config.mqtt.lang], cmdPara);
+      commandFeedback(KM_CFG_TOPIC::HC2_HOLIDAY_TEMP, cmdPara, true);
     } else {
-      snprintf(kmTmpMsg, sizeof(kmTmpMsg), "%s: %s - %s: %.1f", KM_INFO_MSG::CMD[config.mqtt.lang], KM_CFG_TOPIC::HC2_HOLIDAY_TEMP[config.mqtt.lang],
-               KM_INFO_MSG::INVALID[config.mqtt.lang], cmdPara);
+      commandFeedback(KM_CFG_TOPIC::HC2_HOLIDAY_TEMP, cmdPara, false);
     }
-    km271Msg(KM_TYP_MESSAGE, kmTmpMsg, "");
     break;
 
   default:
@@ -2606,7 +2457,8 @@ void km271sendCmdFlt(e_km271_sendCmd sendCmd, float cmdPara) {
  * *******************************************************************/
 bool km271sendServiceCmd(uint8_t cmdPara[8]) {
   if (cmdPara[0] == 0) {
-    km271Msg(KM_TYP_MESSAGE, "service message rejected: first byte must not be 00", "");
+    km271Feedback("Servicetelegramm abgelehnt: Erstes Byte darf nicht 00 sein",
+                   "service message rejected: first byte must not be 00");
     return false;
   }
   return commitSendBuf(cmdPara);
@@ -2819,53 +2671,6 @@ uint8_t limit(uint8_t lower, uint8_t value, uint8_t upper) {
     return lower;
   else
     return value;
-}
-
-/**
- * *******************************************************************
- * @brief   convert hex string to integer
- * @param   hex value as string
- * @return  int value
- * *******************************************************************/
-int hexToInt(char hex[]) { return (int)strtol(hex, NULL, 16); }
-
-/**
- * *******************************************************************
- * @brief   compare data with filter function
- * @param   filter string
- * @param   data data to compare
- * @param   dataSize size of data
- * @return  comparison result true/false
- * *******************************************************************/
-int compareHexValues(const char *filter, const uint8_t data[]) {
-  // Kopie filter-Strings, um strtok zu verwenden
-  char filterCopy[strlen(filter) + 1];
-  strcpy(filterCopy, filter);
-
-  // Tokenize den filter-String
-  char *token = strtok(filterCopy, "_");
-
-  // Iteriere durch die Tokens und vergleiche mit data-Array
-  int i = 0; // Index für das data-Array
-  while (token != NULL) {
-    int hexValue;
-    if (strcmp(token, "XX") == 0) {
-      // Wildcard: Beliebiger Hexwert wird akzeptiert
-      hexValue = data[i];
-    } else {
-      // Konvertiere Hex-String in Integer
-      hexValue = hexToInt(token);
-    }
-    // Vergleiche mit dem aktuellen Wert im data-Array
-    if (hexValue != data[i]) {
-      return 0; // Hexwert stimmt nicht überein
-    }
-    // Nächstes Token und data-Array-Index
-    token = strtok(NULL, "_");
-    i++;
-  }
-  // Alle Hexwerte wurden gefunden
-  return 1;
 }
 
 /**
@@ -3161,13 +2966,13 @@ void sendAllKmCfgValues() {
   }
 
   if (config.km271.use_alarmMsg) {
-    km271Msg(KM_TYP_ALARM_H, KM_ERR_TOPIC::ERR_BUFF_1[config.mqtt.lang],
+    km271Msg(KM_TYP_ALARM, KM_ERR_TOPIC::ERR_BUFF_1[config.mqtt.lang],
              kmAlarmMsg.alarm1); // acknowledged alarm (History)
-    km271Msg(KM_TYP_ALARM_H, KM_ERR_TOPIC::ERR_BUFF_2[config.mqtt.lang],
+    km271Msg(KM_TYP_ALARM, KM_ERR_TOPIC::ERR_BUFF_2[config.mqtt.lang],
              kmAlarmMsg.alarm2); // acknowledged alarm (History)
-    km271Msg(KM_TYP_ALARM_H, KM_ERR_TOPIC::ERR_BUFF_3[config.mqtt.lang],
+    km271Msg(KM_TYP_ALARM, KM_ERR_TOPIC::ERR_BUFF_3[config.mqtt.lang],
              kmAlarmMsg.alarm3); // acknowledged alarm (History)
-    km271Msg(KM_TYP_ALARM_H, KM_ERR_TOPIC::ERR_BUFF_4[config.mqtt.lang],
+    km271Msg(KM_TYP_ALARM, KM_ERR_TOPIC::ERR_BUFF_4[config.mqtt.lang],
              kmAlarmMsg.alarm4); // acknowledged alarm (History)
   }
 }
