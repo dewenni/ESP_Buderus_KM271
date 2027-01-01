@@ -42,22 +42,15 @@ The dashboard includes short-term temperature trends. MQTT also allows long-term
 The responsive WebUI works without additional home-automation software and supports German and English.
 
 
-![Dashboard with sample data](Doc/weubui_dash-en.png)
-(Desktop Version)
+![Dashboard showing boiler temperature, hot water, heating circuit 1 and outdoor temperature](Doc/weubui_dash-en.png)
 
-The WebUI is responsive and also offers a mobile layout.
+*The dashboard and history charts show real readings from the same heating system.*
 
-<img style="display: inline;
-  margin-right: 50px;
-  width: 200px;" src="./Doc/webui_mobile_1-en.png">
-<img style="display: inline;
-  margin-right: 50px;
-  width: 200px;" src="./Doc/webui_mobile_2-en.png">
-<img style="display: inline;
-  margin-left: auto;
-  width: 200px;" src="./Doc/webui_mobile_3-en.png">
-<br>
-(Mobile Version)
+**Mobile view**
+
+<img src="Doc/webui_mobile_1-en.png" width="200" alt="Dashboard with one heating circuit and boiler temperature">
+<img src="Doc/webui_mobile_2-en.png" width="200" alt="Heating circuit 1 settings">
+<img src="Doc/webui_mobile_3-en.png" width="200" alt="KM271 diagnostics with Logamatic values and filter">
 
 For a first impression of the functions and the WebUI, a limited demo is also available.
 This can be accessed via the following link: [WebUI-DEMO](https://dewenni.github.io/ESP_Buderus_KM271/)
@@ -222,13 +215,15 @@ The ESP keeps the last **60 minutes at one-minute intervals in a RAM ring buffer
 
 Hover over the chart to inspect values. Thin, faded bridges indicate missing data; they connect known points without representing additional measurements. The labels identify each series: the actual temperature is normally solid orange and the target dashed blue. The outdoor-temperature chart highlights the current temperature; the damped temperature is dashed.
 
-<img src="Doc/weubui_traces-en.png" alt="WebUI" width="750">
+<img src="Doc/weubui_traces-en.png" alt="Four temperature charts with the boiler reading selected at 15:52, showing a target of 44 °C and an actual temperature of 53 °C" width="750">
 
 The separate **History** page provides up to **six hours** of one-minute history. Select temperature groups in the shared chart and compare them with the burner, hot-water priority, charging, circulation and heating-circuit pump tracks below. Hover over the graph, tap it or use the arrow keys to inspect readings at a selected time. Unknown states appear as dashed intervals.
 
 The ESP records history in RAM even with the browser closed. A restart clears the history.
 
-<img src="Doc/webui_history.png" alt="Six-hour operating history with temperature curves and device activity" width="750">
+<img src="Doc/webui_history.png" alt="Six hours of hot water and HC1 flow temperatures alongside burner and pump activity" width="750">
+
+Hot water priority starts shortly after 13:00. The HC1 pump pauses while the charging pump runs and the hot water temperature rises from 50 to 55 °C.
 
 <a id="heating-circuits-hot-water-solar-and-burner"></a>
 
@@ -320,9 +315,11 @@ Device information includes firmware version, uptime and restart reason. Memory 
 
 ## Diagnostics
 
+*The following screenshots show simulated log entries.*
+
 **System log** shows ESP startup, network and MQTT messages. Choose Errors, Warnings, Info or Debug. **Off** pauses RAM recording and retains the selected severity.
 
-<img src="Doc/weubui_logger_sys-en.png" alt="System log with severity and sort order" width="750">
+<img src="Doc/weubui_logger_sys-en.png" alt="System log with timestamps, an external alarm and the all-clear" width="750">
 
 **KM271 diagnostics** shows the connection state and the amount of data received and sent. The connection indicator reflects the Logamatic log-mode handshake. Increasing byte counts alone do not confirm valid communication.
 
@@ -339,7 +336,14 @@ When you change the language, the browser also translates existing Logamatic ent
 
 The browser tab remembers both filters separately. Recording on the ESP and the Telnet stream stay unchanged. **Reset filter** shows all entries still in the buffer.
 
-<img src="Doc/weubui_logger_km271-en.png" alt="KM271 connection, traffic counters and recorded Logamatic values" width="750">
+<img src="Doc/weubui_logger_km271-en.png" alt="Logamatic values with an active filter hiding HC1 and boiler flow temperatures" width="750">
+
+<details>
+<summary>Show raw data with the register menu and repeat count</summary>
+
+<img src="Doc/webui_logger_raw-en.png" alt="Filter menu for register 0x8008 and 124 grouped telegrams from 0x0400" width="750">
+
+</details>
 
 The system log and KM271 diagnostics show the day, month and local time on the ESP using a 24-hour clock, for example `01.01 00:22:05`. Entries recorded before the clock first synchronizes show `--.-- --:--:--`. The Telnet commands `log read syslog` and `log read kmlog` show the same timestamps.
 

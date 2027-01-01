@@ -42,22 +42,15 @@ Das Dashboard enthält kurzfristige Temperaturtrends. Über MQTT ist zusätzlich
 Die integrierte WebUI ermöglicht Anzeige und Bedienung ohne zusätzliche Hausautomationssoftware und unterstützt Deutsch und Englisch.
 
 
-![Dashboard mit Beispieldaten](Doc/weubui_dash.png)
-(Desktop Version)
+![Dashboard mit Kesselvorlauf, Warmwasser, Heizkreis 1 und Außentemperatur](Doc/weubui_dash.png)
 
-Die WebUI ist responsiv und bietet auch ein mobiles Layout.
+*Dashboard und Verlauf zeigen echte Messwerte derselben Heizungsanlage.*
 
-<img style="display: inline;
-  margin-right: 50px;
-  width: 200px;" src="./Doc/webui_mobile_1.png">
-<img style="display: inline;
-  margin-right: 50px;
-  width: 200px;" src="./Doc/webui_mobile_2.png">
-<img style="display: inline;
-  margin-left: auto;
-  width: 200px;" src="./Doc/webui_mobile_3.png">
-<br>
-(Mobile Version)
+**Mobilansicht**
+
+<img src="Doc/webui_mobile_1.png" width="200" alt="Dashboard mit einem Heizkreis und Kesseltemperatur">
+<img src="Doc/webui_mobile_2.png" width="200" alt="Einstellungen für Heizkreis 1">
+<img src="Doc/webui_mobile_3.png" width="200" alt="KM271-Diagnose mit Logamatic-Werten und Filter">
 
 Um sich einen ersten Eindruck von den Funktionen und der WebUI zu verschaffen, steht auch eine eingeschränkte Demo zur Verfügung.
 Diese kann über den folgenden Link aufgerufen werden: [WebUI-DEMO](https://dewenni.github.io/ESP_Buderus_KM271/)
@@ -224,13 +217,15 @@ Der ESP speichert die letzten **60 Minuten im Ein-Minuten-Raster in einem RAM-Ri
 
 Beim Überfahren des Charts mit der Maus lassen sich Werte ablesen. Dünne, blassere Verbindungen kennzeichnen Datenlücken; sie verbinden bekannte Punkte, stellen aber keine zusätzlichen Messungen dar. Die Beschriftungen ordnen die Kurven zu: Der Istwert ist normalerweise durchgezogen orange, der Sollwert gestrichelt blau. Bei der Außentemperatur ist der aktuelle Wert hervorgehoben und der gedämpfte Wert gestrichelt.
 
-<img src="Doc/weubui_traces.png" alt="WebUI" width="750">
+<img src="Doc/weubui_traces.png" alt="Vier Temperaturverläufe mit markiertem Kesselvorlauf um 15:52 Uhr bei 44 °C Soll und 53 °C Ist" width="750">
 
 Die separate Seite **Verlauf** bietet bis zu **sechs Stunden** im Minutenraster. Im gemeinsamen Diagramm lassen sich Temperaturgruppen auswählen und mit den Spuren für Brenner, Warmwasservorrang, Lade- und Zirkulationspumpe sowie die Heizkreispumpen vergleichen. Bewege den Mauszeiger, tippe auf das Diagramm oder verwende die Pfeiltasten, um Werte zu einem Zeitpunkt abzulesen. Unbekannte Zustände erscheinen als gestrichelte Abschnitte.
 
 Der ESP zeichnet auch bei geschlossenem Browser im RAM auf. Ein Neustart löscht die Historie.
 
-<img src="Doc/webui_verlauf.png" alt="Sechs-Stunden-Betriebsverlauf mit Temperaturkurven und Betriebszuständen" width="750">
+<img src="Doc/webui_verlauf.png" alt="Warmwasser und HK1-Vorlauf über sechs Stunden mit Schaltzeiten von Brenner und Pumpen" width="750">
+
+Kurz nach 13 Uhr beginnt der Warmwasservorrang. Die HK1-Pumpe pausiert, während die Ladepumpe läuft und die Warmwassertemperatur von 50 auf 55 °C steigt.
 
 <a id="heizkreise-warmwasser-solar-und-brenner"></a>
 
@@ -321,9 +316,11 @@ Zu den Geräteinformationen gehören Firmware-Version, Laufzeit und Neustartgrun
 
 ## Diagnose
 
+*Die folgenden Screenshots zeigen beispielhafte Logeinträge aus der Simulation.*
+
 **Systemlog** zeigt Meldungen des ESP zu Start, Netzwerk und MQTT. Wähle Fehler, Warnungen, Info oder Debug. **Aus** pausiert die Aufzeichnung im RAM. Die gewählte Stufe bleibt gespeichert.
 
-<img src="Doc/weubui_logger_sys.png" alt="Systemlog mit Loglevel und Sortierung" width="750">
+<img src="Doc/weubui_logger_sys.png" alt="Systemlog mit Zeitstempeln, externem Alarm und Entwarnung" width="750">
 
 **KM271-Diagnose** zeigt den Verbindungszustand und die empfangenen und gesendeten Datenmengen. Der Verbindungszustand beruht auf dem Log-Modus der Logamatic. Steigende Bytezähler allein bestätigen keine gültige Kommunikation.
 
@@ -340,7 +337,14 @@ Beim Sprachwechsel übersetzt der Browser auch bereits angezeigte Logamatic-Wert
 
 Der Browser-Tab merkt sich beide Filter getrennt. Die Aufzeichnung auf dem ESP und der Telnet-Stream bleiben unverändert. **Filter zurücksetzen** zeigt wieder alle noch gepufferten Einträge.
 
-<img src="Doc/weubui_logger_km271.png" alt="KM271-Verbindung, Datenmengen und aufgezeichnete Logamatic-Werte" width="750">
+<img src="Doc/weubui_logger_km271.png" alt="Logamatic-Werte mit aktivem Filter für die Vorlaufisttemperaturen von HK1 und Kessel" width="750">
+
+<details>
+<summary>Rohwerte mit Registermenü und Wiederholungszähler anzeigen</summary>
+
+<img src="Doc/webui_logger_raw.png" alt="Filtermenü für Register 0x8008 und 124 zusammengefasste Telegramme von 0x0400" width="750">
+
+</details>
 
 Systemlog und KM271-Diagnose zeigen die lokale Zeit des ESP mit Tag und Monat im 24-Stunden-Format, etwa `01.01 00:22:05`. Einträge vor der ersten Zeitsynchronisation tragen den Platzhalter `--.-- --:--:--`. Über Telnet zeigen `log read syslog` und `log read kmlog` dieselben Zeitstempel.
 
